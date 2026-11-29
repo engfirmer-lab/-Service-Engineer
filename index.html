@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.48</title>
+<title>F1 Service — v12.49</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1232,6 +1232,14 @@ body.ceo-ro .btn-danger,body.ceo-ro [data-ceo-hide]{display:none !important}
   .header-inner{padding-left:28px;padding-right:28px;}
   .navx-sub{padding-left:28px;padding-right:28px;}
   main{padding-left:28px;padding-right:28px;}
+  /* v12.49 — หน้าที่เคยจำกัดความกว้าง 640px (เช่น Troubleshooting) ให้เต็มจอ */
+  .narrow{max-width:none !important;}
+  /* เมนูย่อย (Troubleshooting / เอกสาร Service ฯลฯ) ติดใต้หัวเว็บเสมอ ไม่เลื่อนหายและไม่ถูกหัวเว็บบัง */
+  .navx-sub{position:sticky;top:var(--hdr-h,0px);z-index:19;background:var(--bg);padding-bottom:0;box-shadow:0 1px 0 var(--border);}
+  .navx-l3{gap:6px;border-bottom:none;padding-top:2px;}
+  .navx-l3 button{font-size:13.5px;padding:9px 20px;margin-bottom:0;border:1px solid var(--border);border-bottom:2px solid transparent;border-radius:8px 8px 0 0;background:var(--panel-alt);color:var(--text);}
+  .navx-l3 button:hover{border-color:var(--amber);background:var(--panel);}
+  .navx-l3 button.active{background:var(--amber);border-color:var(--amber);color:#1a1206;}
 }
 @media (min-width:2200px) and (hover:hover) and (pointer:fine){
   .header-inner,.navx-sub,main{max-width:2000px !important;}
@@ -2767,8 +2775,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.48";
-const APP_UPDATED_AT = "29 พฤศจิกายน 2569 12:50 น. เวลาไทย";
+const APP_VERSION = "12.49";
+const APP_UPDATED_AT = "29 พฤศจิกายน 2569 13:20 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -9175,6 +9183,14 @@ function navxRender(){
   if(bn){ bn.style.display = showBn ? '' : 'none'; if(bn._h!==bh){ bn._h=bh; bn.innerHTML=bh; } bn.style.borderColor = noSup ? 'var(--red)' : ''; }
   sw.style.display = (showL3 || showBn) ? '' : 'none';
 }
+(function navxHdrVar(){ // v12.49 — ความสูงหัวเว็บ (ใช้ให้เมนูย่อยติดใต้หัวเว็บบนคอม)
+  try{
+    const h = document.querySelector('header'); if(!h) return;
+    const set = ()=>document.documentElement.style.setProperty('--hdr-h', h.offsetHeight+'px');
+    set(); window.addEventListener('resize', set);
+    if(window.ResizeObserver) new ResizeObserver(set).observe(h);
+  }catch(e){}
+})();
 (function navxBind(){
   const l1=$('navx-l1'), l2=$('navx-l2'), l3=$('navx-l3'), rb=$('role-btn'), rm=$('role-menu'), bn=$('navx-bn');
   if(!l1 || !l2 || !l3) return;
