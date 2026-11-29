@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.47</title>
+<title>F1 Service — v12.48</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1226,6 +1226,16 @@ body.tr-noscroll{overflow:hidden;}
 /* v12.39 — CEO ดูอย่างเดียว */
 body.ceo-ro .btn-danger,body.ceo-ro [data-ceo-hide]{display:none !important}
 #ceo-ro-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:9998;background:#1e293b;color:#fff;font-size:12.5px;padding:6px 14px;border-radius:999px;opacity:.92;pointer-events:none}
+/* v12.48 — คอมพิวเตอร์: ใช้เต็มความกว้างหน้าจอ (เฉพาะจอกว้าง + เมาส์ ไม่กระทบมือถือ/แท็บเล็ต) */
+@media (min-width:1280px) and (hover:hover) and (pointer:fine){
+  .header-inner,.navx-sub,main{max-width:none !important;}
+  .header-inner{padding-left:28px;padding-right:28px;}
+  .navx-sub{padding-left:28px;padding-right:28px;}
+  main{padding-left:28px;padding-right:28px;}
+}
+@media (min-width:2200px) and (hover:hover) and (pointer:fine){
+  .header-inner,.navx-sub,main{max-width:2000px !important;}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script id="pdfjs-embedded">
@@ -2757,8 +2767,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.47";
-const APP_UPDATED_AT = "26 พฤศจิกายน 2569 12:30 น. เวลาไทย";
+const APP_VERSION = "12.48";
+const APP_UPDATED_AT = "29 พฤศจิกายน 2569 12:50 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
