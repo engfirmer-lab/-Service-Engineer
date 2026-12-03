@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.50</title>
+<title>F1 Service — v12.51</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2775,8 +2775,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.50";
-const APP_UPDATED_AT = "3 ธันวาคม 2569 10:00 น. เวลาไทย";
+const APP_VERSION = "12.51";
+const APP_UPDATED_AT = "3 ธันวาคม 2569 10:10 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -19656,9 +19656,10 @@ function traPreCerOf(s, r){
   const list = (TRA.preCer && TRA.preCer[String(r.email||'').toLowerCase()]) || [];
   if(!list.length) return null;
   const t0 = new Date(String(s.startDate).slice(0,10)+'T00:00:00+07:00').getTime();
+  const t1 = new Date(String(s.endDate||s.startDate).slice(0,10)+'T23:59:59+07:00').getTime() + 60*86400000; // v12.51 — ไม่เกิน 60 วันหลังจบเทรน
   const models = trModelCandidates(s).concat([trPickModel(s)]).map(x=>String(x).toLowerCase());
   const hit = list.filter(c=>c.certType==='manufacturer' && c.category===s.category && models.indexOf(String(c.model||'').toLowerCase())>=0
-    && Number(c.uploadedAt||0) >= t0 && !(c.trainingSessionId && c.trainingSessionId!==s.sessionId));
+    && Number(c.uploadedAt||0) >= t0 && Number(c.uploadedAt||0) <= t1 && !(c.trainingSessionId && c.trainingSessionId!==s.sessionId));
   hit.sort((a,b)=>b.uploadedAt-a.uploadedAt);
   return hit[0] || null;
 }
