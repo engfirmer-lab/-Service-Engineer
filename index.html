@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.49</title>
+<title>F1 Service — v12.50</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2775,8 +2775,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.49";
-const APP_UPDATED_AT = "29 พฤศจิกายน 2569 13:20 น. เวลาไทย";
+const APP_VERSION = "12.50";
+const APP_UPDATED_AT = "3 ธันวาคม 2569 10:00 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -19291,6 +19291,7 @@ function traRenderDetail(){
   else if(TRA.dtab === 'exam') h += traExamHtml(g);
   else h += traCloseHtml(g);
   root.innerHTML = h;
+  if(TRA.dtab === 'close') traPreCerLoad(g);
   if(TRA.dtab === 'checkin') traStartClock();
 }
 function traInfoHtml(g){
@@ -19650,6 +19651,36 @@ function trPickModel(s){
   return s.model || toks[0] || s.title;
 }
 function traReasonOf(r){ return TRA.reasons[r.regId] !== undefined ? TRA.reasons[r.regId] : (r.closeReason || ''); }
+// v12.50 — หาใบ Cer ผู้ผลิตที่ช่างมีอยู่แล้วใน Certificate ของ "รอบนี้": รุ่นตรงกับงานเทรน และอัปโหลดตั้งแต่วันเริ่มเทรนเป็นต้นมา (ใบเก่าก่อนวันเริ่มเทรนไม่นับ)
+function traPreCerOf(s, r){
+  const list = (TRA.preCer && TRA.preCer[String(r.email||'').toLowerCase()]) || [];
+  if(!list.length) return null;
+  const t0 = new Date(String(s.startDate).slice(0,10)+'T00:00:00+07:00').getTime();
+  const models = trModelCandidates(s).concat([trPickModel(s)]).map(x=>String(x).toLowerCase());
+  const hit = list.filter(c=>c.certType==='manufacturer' && c.category===s.category && models.indexOf(String(c.model||'').toLowerCase())>=0
+    && Number(c.uploadedAt||0) >= t0 && !(c.trainingSessionId && c.trainingSessionId!==s.sessionId));
+  hit.sort((a,b)=>b.uploadedAt-a.uploadedAt);
+  return hit[0] || null;
+}
+async function traPreCerLoad(g){
+  const s = g.session;
+  if(s.certType!=='manufacturer' || s.status==='closed' || TRA.preCerBusy) return;
+  TRA.preCer = TRA.preCer || {};
+  const emails = (g.regs||[]).filter(r=>r.status==='approved' && r.email).map(r=>String(r.email).toLowerCase()).filter(e=>TRA.preCer[e]===undefined);
+  if(!emails.length) return;
+  TRA.preCerBusy = true;
+  try{
+    await initFirebase(); const sdk = window._firebaseSdk;
+    await Promise.all(emails.map(async e=>{
+      try{
+        const snap = await sdk.getDocs(sdk.query(sdk.collection(db,'certificates'), sdk.where('ownerEmail','==',e)));
+        const out=[]; snap.forEach(d=>out.push({id:d.id, ...d.data()})); TRA.preCer[e] = out;
+      }catch(err){ TRA.preCer[e] = []; }
+    }));
+  }catch(e){ console.warn('เช็กใบ Cer เดิมไม่สำเร็จ:', e.message); }
+  TRA.preCerBusy = false;
+  if(TRA.view==='detail' && TRA.dtab==='close' && TRA.g===g){ const y=window.scrollY; traRenderDetail(); window.scrollTo(0,y); }
+}
 function traCloseModel(g){
   const s = g.session, regs = (g.regs||[]).filter(r=>r.status==='approved');
   const files = g.files || [];
@@ -19658,7 +19689,7 @@ function traCloseModel(g){
   const rows = regs.map(r=>{
     const attended = traAttendedDays(g, r.regId) > 0;
     const reason = traReasonOf(r).trim();
-    let kind = 'ok', msg = '', ok = true;
+    let kind = 'ok', msg = '', ok = true, pre = null;
     if(!attended){ kind = 'absent'; ok = false; msg = 'ได้รับอนุมัติแต่ไม่ได้เช็คชื่อ'; }
     else if(s.certType === 'internal' && g.exam){
       const x = exRows[String(r.email).toLowerCase()];
@@ -19667,9 +19698,11 @@ function traCloseModel(g){
     } else if(s.certType === 'manufacturer'){
       const fl = files.filter(f=>f.kind==='mfrCert' && f.regId===r.regId);
       ok = fl.length > 0; kind = 'mfr'; msg = ok ? '' : 'ยังไม่แนบใบ Cer ผู้ผลิต';
+      // v12.50 — ช่างมีใบ Cer ผู้ผลิตของรุ่นนี้ใน Certificate แล้ว (อัปโหลดหลังวันเริ่มเทรน) → นับว่าครบ ไม่ต้องแนบซ้ำ
+      if(!ok){ const pc = traPreCerOf(s, r); if(pc){ ok = true; pre = pc; } }
     }
     const covered = ok || !!reason;
-    return { r, attended, kind, msg, ok, reason, covered };
+    return { r, attended, kind, msg, ok, reason, covered, pre };
   });
   const need = rows.filter(x=>!x.ok);
   return { rows, photos, files, attached: rows.filter(x=>x.ok && x.kind!=='absent').length, reasoned: need.filter(x=>x.reason).length, remain: need.filter(x=>!x.reason).length, total: rows.length };
@@ -19696,12 +19729,13 @@ function traCloseHtml(g){
       <div class="tr-cnt"><span class="ok">แนบ/ผ่านแล้ว ${m.attached}</span><span class="warn">ระบุเหตุผลแล้ว ${m.reasoned}</span><span class="${m.remain?'bad':'ok'}">เหลือ ${m.remain}</span><span>/ ${m.total} คน</span></div>`;
     h += m.rows.map(x=>{
       const r = x.r, mf = (g.files||[]).filter(f=>f.kind==='mfrCert' && f.regId===r.regId);
-      let st = x.ok ? trChip(x.kind==='mfr'?'แนบแล้ว':x.kind==='exam'?'ผ่าน+ได้ Cer':'เข้าเทรน','ok') : (x.reason ? trChip('มีเหตุผล','warn') : trChip('ต้องดำเนินการ','bad'));
+      let st = x.ok ? trChip(x.pre?'มีใบใน Certificate แล้ว':x.kind==='mfr'?'แนบแล้ว':x.kind==='exam'?'ผ่าน+ได้ Cer':'เข้าเทรน','ok') : (x.reason ? trChip('มีเหตุผล','warn') : trChip('ต้องดำเนินการ','bad'));
       let h2 = `<div class="tr-pr ${x.ok||x.reason?'':'need'}"><div class="tr-pr-h"><b>${trH(exPerson(r.email,r.name))}</b>${st}</div>`;
       if(x.msg && !x.ok) h2 += `<div class="ex-hint">${trH(x.msg)}</div>`;
+      if(x.pre) h2 += `<div class="tr-file"><a href="${trH(safeHttpUrl(x.pre.fileUrl))}" target="_blank" rel="noopener">📎 ${trH(x.pre.fileName||'ใบ Cer')}</a><small> · อัปโหลด ${trH(exFmtDT(x.pre.uploadedAt))} · ใช้ใบนี้ ไม่ต้องแนบซ้ำ</small></div>`;
       if(x.kind === 'mfr' && x.attended){
         h2 += mf.map(f=>`<div class="tr-file"><a href="${trH(safeHttpUrl(f.driveUrl))}" target="_blank" rel="noopener">📎 ${trH(f.fileName)}</a>${f.certDocId?trChip('ส่งเข้า Certificate แล้ว','ok'):(closed?trChip('ยังไม่เข้า Certificate','warn'):'')}${closed?'':`<button class="tr-x" data-tr="rmfile" data-id="${trH(f.fileId)}" aria-label="ลบไฟล์">✕</button>`}</div>`).join('');
-        if(!closed) h2 += `<button class="btn btn-ghost tr-sq2" data-tr="attach" data-id="${trH(r.regId)}">📎 ${mf.length?'แนบเพิ่ม':'แนบไฟล์ใบ Cer'}</button>`;
+        if(!closed) h2 += `<button class="btn btn-ghost tr-sq2" data-tr="attach" data-id="${trH(r.regId)}">📎 ${mf.length?'แนบเพิ่ม':x.pre?'แนบใบใหม่แทน':'แนบไฟล์ใบ Cer'}</button>`;
       }
       if(!x.ok && !closed) h2 += `<label class="tr-lb">เหตุผลที่ไม่มี${x.kind==='absent'?'การเข้าเทรน':x.kind==='exam'?' Cer จากการสอบ':'ใบ Cer ผู้ผลิต'}</label><textarea class="tr-in" rows="2" data-tr="reason" data-id="${trH(r.regId)}" placeholder="เช่น ลาป่วย / ผู้ผลิตยังไม่ส่งใบมา / ไม่ผ่านสอบ ส่งต่อรอบหน้า">${trH(traReasonOf(r))}</textarea>`;
       else if(!x.ok && x.reason) h2 += `<div class="ex-meta">เหตุผล: ${trH(x.reason)}</div>`;
@@ -19841,6 +19875,8 @@ async function trFinishMfr(s, files){
 async function traCloseSession(){
   const g = TRA.g, s = g.session;
   const reasons = {}; (g.regs||[]).forEach(r=>{ if(TRA.reasons[r.regId] !== undefined) reasons[r.regId] = TRA.reasons[r.regId]; });
+  // v12.50 — คนที่ใช้ใบเดิมใน Certificate: ส่งเป็นเหตุผลอัตโนมัติ ให้ระบบฝั่งเซิร์ฟเวอร์นับว่าครบ
+  try{ traCloseModel(g).rows.forEach(x=>{ if(x.pre && !(reasons[x.r.regId]||x.r.closeReason||'').trim()) reasons[x.r.regId] = 'มีใบ Cer ผู้ผลิตใน Certificate แล้ว ('+(x.pre.fileName||'ไม่ระบุชื่อไฟล์')+')'; }); }catch(e){}
   if(!confirm('จบ Training "'+s.title+'" ?\nหลังปิดจะแก้รายชื่อ/เช็คชื่อ/ไฟล์ไม่ได้ (เปิดกลับได้ภายหลัง)')) return;
   if(s.certType === 'manufacturer' && !(await exEnsureDrive())) return;
   // v10.52 — ถ้างานนี้ผูกรอบสอบไว้ ถามว่าจะปิดรอบสอบพร้อมกันไหม (ไม่ปิดอัตโนมัติ เผื่อให้ผู้ที่ยังไม่ผ่านสอบต่อ)
