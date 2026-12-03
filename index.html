@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.53</title>
+<title>F1 Service — v12.54</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2059,6 +2059,12 @@ setTimeout(function(){
         </div>
       </div>
       <div class="panel-block">
+        <h2>🩺 ตรวจ/ซ่อมลิงก์ไฟล์ทุกประเภท</h2>
+        <p class="panel-sub">ตรวจลิงก์ไฟล์ทั้งหมด (ใบ Cer · เอกสาร · เคลม · Error/วิธีแก้ · Proposal · คืนอะไหล่ · ลายเซ็น · ไฟล์เทรน) ว่าอยู่ในถังขยะ/หาไม่เจอ/ไม่ใช่ของ engfirmer หรือไม่ — "ซ่อม" จะชี้ไปสำเนาของ engfirmer (ไม่ลบหรือย้ายต้นฉบับ)</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm" id="maint-fh-check">🔎 ตรวจอย่างเดียว</button><button class="btn btn-primary btn-sm" id="maint-fh-fix">🩺 ตรวจและซ่อม</button></div>
+        <div id="maint-fh-out" style="font-size:12.5px;color:var(--text-faint);margin-top:8px;"></div>
+      </div>
+      <div class="panel-block">
         <h2>✏️ เปลี่ยนชื่อไฟล์ใบ Cer ตามรูปแบบใหม่</h2>
         <p class="panel-sub">เปลี่ยนชื่อไฟล์ใบ Cer ที่แนบไว้แล้วทั้งหมดใน Google Drive เป็น <b>รุ่น_ชื่อจริง(EN)_ชื่อเล่น(EN)</b> (ใช้ชื่ออังกฤษจากโปรไฟล์) และแก้ชื่อในรายการใบ Cer ในแอปให้ตรงกัน — จะแสดงจำนวนและตัวอย่างให้ยืนยันก่อนทำ</p>
         <button class="btn btn-ghost btn-sm" id="maint-cert-rename-btn">✏️ เปลี่ยนชื่อไฟล์ใบ Cer ทั้งหมด</button>
@@ -2779,8 +2785,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.53";
-const APP_UPDATED_AT = "3 ธันวาคม 2569 12:30 น. เวลาไทย";
+const APP_VERSION = "12.54";
+const APP_UPDATED_AT = "3 ธันวาคม 2569 14:00 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -6023,6 +6029,82 @@ async function orphanGatherRefs(setStatus, stop){
   }
   return { refs, problems };
 }
+// v12.54 — ตรวจ/ซ่อมลิงก์ไฟล์ Drive ทุกประเภท (ถังขยะ/หาไม่เจอ/ไม่ใช่ของ engfirmer) แล้วชี้ไปสำเนาของ engfirmer · ไม่ลบต้นฉบับ
+function fhDeepReplace(v, map){
+  if(typeof v==='string'){ let s=v, ch=false; for(const k in map){ if(s.indexOf(k)>=0){ s=s.split(k).join(map[k]); ch=true; } } return ch?s:v; }
+  if(Array.isArray(v)){ let ch=false; const o=v.map(x=>{ const y=fhDeepReplace(x,map); if(y!==x) ch=true; return y; }); return ch?o:v; }
+  if(v && typeof v==='object' && !(v.toDate)){ let ch=false; const o={}; for(const k of Object.keys(v)){ const y=fhDeepReplace(v[k],map); if(y!==v[k]) ch=true; o[k]=y; } return ch?o:v; }
+  return v;
+}
+async function fileHealthRun(apply, setStatus){
+  setStatus = setStatus || (()=>{});
+  await initFirebase(); const sdk = window._firebaseSdk;
+  const cols = ['documents','proposals','pendingErrors','errors','claims','certificates','returnParts','userProfiles'];
+  const docsById = new Map(); const hints = {}; const colOf = {};
+  const take = (d, col)=>{ const s=new Set(); orphanCollectIds(d.data(),'',s); const fn=d.data().fileName; s.forEach(id=>{ if(!docsById.has(id)) docsById.set(id,[]); docsById.get(id).push(d.ref); colOf[id]=colOf[id]||col; if(fn && s.size===1) hints[id]=String(fn); }); };
+  for(const c of cols){ setStatus('อ่าน '+c+' ...'); const snap = await sdk.getDocs(sdk.collection(db,c)); snap.forEach(d=>take(d,c)); }
+  setStatus('อ่านวิธีแก้ของ Error ...');
+  try{ const snap = await sdk.getDocs(sdk.collectionGroup(db,'solutions')); snap.forEach(d=>take(d,'solutions')); }catch(e){ console.warn('[fh] solutions', e.message); }
+  const all = Array.from(docsById.keys()); const bad = []; let ok=0, first=true, serverMap={};
+  const sum = { total: all.length, ok:0, trashed:0, gone:0, foreign:0, fixed:0, copied:0, unfixed:0, sheetFixed:0, docsUpdated:0, byCol:{}, applied: !!apply };
+  const runBatch = async (ids, doApply)=>{
+    const h = {}; ids.forEach(i=>{ if(hints[i]) h[i]=hints[i]; });
+    return await examApiRetry('drvAudit', { ids, hints:h, apply:!!doApply, sheets: first }); };
+  for(let i=0;i<all.length;i+=120){
+    setStatus('ตรวจไฟล์ใน Drive '+Math.min(i+120,all.length)+'/'+all.length+' ...');
+    const r = await runBatch(all.slice(i,i+120), false); first=false;
+    sum.ok += r.ok; (r.bad||[]).forEach(b=>bad.push(b));
+  }
+  // ชีต (Certs/Signatures/SessionFiles) — ตรวจฝั่งเซิร์ฟเวอร์ด้วย ids ว่าง
+  const rs = await examApiRetry('drvAudit', { ids:[], sheets:true, apply:false });
+  const seen = new Set(bad.map(b=>b.id)); (rs.bad||[]).forEach(b=>{ if(!seen.has(b.id)) { bad.push(b); } });
+  sum.ok += rs.ok;
+  bad.forEach(b=>{ sum[b.st]=(sum[b.st]||0)+1; const c=colOf[b.id]||'sheet'; sum.byCol[c]=(sum.byCol[c]||0)+1; });
+  sum.bad = bad.length;
+  if(!apply || !bad.length){ sum.badList = bad; return sum; }
+  const map = {}; const badIds = bad.map(b=>b.id);
+  for(let i=0;i<badIds.length;i+=100){
+    setStatus('ซ่อมลิงก์ '+Math.min(i+100,badIds.length)+'/'+badIds.length+' ...');
+    const h = {}; badIds.slice(i,i+100).forEach(x=>{ if(hints[x]) h[x]=hints[x]; });
+    const r = await examApiRetry('drvAudit', { ids: badIds.slice(i,i+100), hints:h, apply:true, sheets: i===0 });
+    Object.assign(map, r.map||{}); sum.fixed+=r.fixed; sum.copied+=r.copied; sum.sheetFixed+=r.sheetFixed;
+  }
+  sum.unfixed = badIds.filter(x=>!map[x]).length;
+  const touched = new Map();
+  Object.keys(map).forEach(old=>{ (docsById.get(old)||[]).forEach(ref=>{ touched.set(ref.path, ref); }); });
+  let n=0;
+  for(const ref of touched.values()){
+    setStatus('แก้ลิงก์ในแอป '+(++n)+'/'+touched.size+' ...');
+    const snap = await sdk.getDoc(ref); if(!snap.exists()) continue;
+    const data = snap.data(), patch = {};
+    for(const k of Object.keys(data)){ const nv = fhDeepReplace(data[k], map); if(nv!==data[k]) patch[k]=nv; }
+    if(Object.keys(patch).length){ await sdk.updateDoc(ref, patch); sum.docsUpdated++; }
+  }
+  sum.badList = bad.filter(b=>!map[b.id]);
+  return sum;
+}
+async function fileHealthUi(apply){
+  if(!isManagerReal()){ showToast('⚠ เฉพาะ Manager'); return; }
+  const box = $('maint-fh-out'); const st = (m)=>{ if(box) box.textContent = m; };
+  try{
+    const r = await fileHealthRun(apply, st);
+    try{ localStorage.setItem('f1_fh_last', String(Date.now())); }catch(_){}
+    const t = `ตรวจ ${r.total} ไฟล์ · เสีย ${r.bad} (ถังขยะ ${r.trashed||0} · หาไม่เจอ ${r.gone||0} · ไม่ใช่ของ engfirmer ${r.foreign||0})`+(apply?` · ซ่อมแล้ว ${r.bad-r.unfixed} (ทำสำเนา ${r.copied}) · แก้ในแอป ${r.docsUpdated} รายการ · ซ่อมไม่ได้ ${r.unfixed}`:'');
+    st(t); showToast(r.bad?(apply?'🩺 ซ่อมลิงก์เสร็จ':'🩺 พบลิงก์เสีย '+r.bad):'✅ ลิงก์ไฟล์ปกติทั้งหมด'); return r;
+  }catch(e){ st('ผิดพลาด: '+e.message); showToast('⚠ '+e.message); }
+}
+window.fileHealthRun = fileHealthRun; window.fileHealthUi = fileHealthUi;
+// เฝ้าระวัง: Manager เปิดแอปอยู่ → ตรวจ (อย่างเดียว) สัปดาห์ละครั้ง ถ้าพบลิงก์เสียให้แจ้งเตือนไปกด "ตรวจและซ่อม" ที่ ตั้งค่า > Maintenance
+setInterval(async ()=>{
+  try{
+    if(!window._appStarted || !myUserEmail || myUserEmail!==SUPER_ADMIN_EMAIL && !(managerEmails||[]).includes(myUserEmail)) return;
+    let last=0; try{ last=Number(localStorage.getItem('f1_fh_last')||0); }catch(_){}
+    if(Date.now()-last < 7*864e5) return;
+    try{ localStorage.setItem('f1_fh_last', String(Date.now())); }catch(_){}
+    const r = await fileHealthRun(false);
+    if(r.bad) showToast('🩺 พบลิงก์ไฟล์เสีย '+r.bad+' รายการ — ไปที่ ตั้งค่า > Maintenance > ตรวจและซ่อม');
+  }catch(e){ console.warn('[fh-auto]', e.message); }
+}, 600000);
 async function orphanListTree(setStatus, stop){
   const token = await ensureDriveAccess(); const auth = { Authorization:`Bearer ${token}` };
   const files = []; let foldersSeen = 0, listFails = 0;
@@ -8827,6 +8909,7 @@ function renderMaintView(){
 (function maintBind(){
   const sel = $('maint-orphan-scope'); if(!sel) return;
   sel.addEventListener('change', ()=>{ $('maint-orphan-btn').setAttribute('data-scope', sel.value); });
+  const fhc=$('maint-fh-check'), fhf=$('maint-fh-fix'); if(fhc) fhc.addEventListener('click', ()=>fileHealthUi(false)); if(fhf) fhf.addEventListener('click', ()=>fileHealthUi(true));
   $('maint-shm-claims').addEventListener('click', ()=>openSheetHistoryManager('claims'));
   $('maint-shm-rp').addEventListener('click', ()=>openSheetHistoryManager('rp'));
   $('maint-sweep-pe').addEventListener('click', sweepOrphanApprovedPending);
