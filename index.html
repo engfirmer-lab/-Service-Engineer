@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.51</title>
+<title>F1 Service — v12.52</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1244,6 +1244,10 @@ body.ceo-ro .btn-danger,body.ceo-ro [data-ceo-hide]{display:none !important}
 @media (min-width:2200px) and (hover:hover) and (pointer:fine){
   .header-inner,.navx-sub,main{max-width:2000px !important;}
 }
+/* v12.52 — ตัวกรองสถานะ + สรุปการเทรน */
+.tr-stf{margin:8px 0;flex-wrap:wrap}.tr-stf small{opacity:.7}
+.tr-sumtb{width:100%;border-collapse:collapse}.tr-sumtb td,.tr-sumtb th{padding:6px 5px;border-bottom:1px solid rgba(128,128,128,.25);text-align:left;font-size:13px}
+.tr-phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px}.tr-phg a{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:rgba(128,128,128,.15);font-size:12px;text-align:center}.tr-phg img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script id="pdfjs-embedded">
@@ -2775,8 +2779,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.51";
-const APP_UPDATED_AT = "3 ธันวาคม 2569 10:10 น. เวลาไทย";
+const APP_VERSION = "12.52";
+const APP_UPDATED_AT = "3 ธันวาคม 2569 10:40 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -18572,7 +18576,7 @@ const TR_MONTHS_FULL = ['มกราคม','กุมภาพันธ์','�
 const TR_DOW = ['อา','จ','อ','พ','พฤ','ศ','ส'];
 const TR_STATUS = { plan:'แผน', open:'เปิดรับลงทะเบียน', closed:'จบ Training แล้ว', cancelled:'ยกเลิก' };
 const TR_CERT = { internal:'Cer ภายใน', manufacturer:'Cer ผู้ผลิต', none:'ไม่มี Cer' };
-const TR = { year:new Date().getFullYear(), month:new Date().getMonth(), view:'cal', span:(function(){ try{ return localStorage.getItem('f1_tr_span')==='month'?'month':'year'; }catch(e){ return 'year'; } })(), cat:'', cert:'', mine:false, data:null, detail:null, loading:false, listFor:0 };
+const TR = { st:'', year:new Date().getFullYear(), month:new Date().getMonth(), view:'cal', span:(function(){ try{ return localStorage.getItem('f1_tr_span')==='month'?'month':'year'; }catch(e){ return 'year'; } })(), cat:'', cert:'', mine:false, data:null, detail:null, loading:false, listFor:0 };
 const TRA = { sview:'cal', month:new Date().getMonth(), presetDate:'', view:'queue', year:new Date().getFullYear(), filter:'all', data:null, queue:null, sets:null, owners:[], role:'', g:null, dtab:'info', form:null, day:'', reasons:{}, busy:false, imp:null };
 let _trClock = 0;
 
@@ -18762,10 +18766,10 @@ function trIdle(){ const a = document.activeElement; return !(a && /^(INPUT|TEXT
 function trGetExtras(g, getCur, redraw){
   if(!g || !g._pending) return;
   const id = g.session.sessionId;
-  const need = g.canManage || (g.my && g.my.status === 'approved' && (g.session.examRoundId || g.session.examSetId));
+  const need = g.canManage || g.session.status === 'closed' || (g.my && g.my.status === 'approved' && (g.session.examRoundId || g.session.examSetId));
   if(!need){ g._pending = false; return; }
   examApi('trGet', { sessionId:id }).then(full=>{
-    g.exam = full.exam; if(full.log) g.log = full.log; g._pending = false;
+    g.exam = full.exam; if(full.log) g.log = full.log; if(full.summary) g.summary = full.summary; g._pending = false;
     if(getCur() === g && trIdle()) redraw();
   }).catch(()=>{ g._pending = false; if(getCur() === g && trIdle()) redraw(); });
 }
@@ -18817,6 +18821,7 @@ function trVisibleSessions(){
     if(TR.cat && s.category !== TR.cat) return false;
     if(TR.cert && s.certType !== TR.cert) return false;
     if(TR.mine && !(s.my && s.my.status !== 'cancelled')) return false;
+    if(TR.st && s.status !== TR.st) return false; // v12.52 — กรองสถานะ: แผน / เปิดลงทะเบียน / จบเทรน
     return true;
   }).sort((a,b)=> a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : a.title.localeCompare(b.title,'th'));
 }
@@ -18832,6 +18837,8 @@ function trRender(){
   if(needs.length) html += `<div class="ex-note ex-bad tr-alert">⚠ วันเทรนเปลี่ยน ต้องขอเข้าเทรนใหม่ ${needs.length} งาน: ${needs.map(s=>`<a href="#" data-tr="open" data-id="${trH(s.sessionId)}">${trH(s.title)}</a>`).join(' · ')}</div>`;
   if(TR.view !== 'mine'){
     const cats = Array.from(new Set(d.sessions.map(s=>s.category))).sort((a,b)=>a.localeCompare(b,'th'));
+    const stCnt = k=>d.sessions.filter(s=>s.status===k && !(s.status==='cancelled')).length;
+    html += `<div class="subtab-bar tr-stf">${[['','ทั้งหมด'],['plan','📝 แผน'],['open','✍ เปิดลงทะเบียน'],['closed','✅ จบเทรนแล้ว']].map(a=>`<button class="${TR.st===a[0]?'active':''}" data-tr="fst" data-v="${a[0]}">${a[1]}${a[0]?` <small>${stCnt(a[0])}</small>`:''}</button>`).join('')}</div>`;
     html += `<div class="tr-filters"><select data-tr="fcat" aria-label="Product"><option value="">ทุก Product</option>${cats.map(c=>`<option value="${trH(c)}" ${TR.cat===c?'selected':''}>${trH(c)}</option>`).join('')}</select>
       <select data-tr="fcert" aria-label="ชนิด Cer"><option value="">ทุกชนิด Cer</option><option value="internal" ${TR.cert==='internal'?'selected':''}>Cer ภายใน</option><option value="manufacturer" ${TR.cert==='manufacturer'?'selected':''}>Cer ผู้ผลิต</option></select>
       <label class="tr-chk"><input type="checkbox" data-tr="fmine" ${TR.mine?'checked':''}> เฉพาะของฉัน</label></div>`;
@@ -19040,12 +19047,29 @@ function trActionBar(g){
   }
   return btns ? `<div class="tr-bar">${btns}</div>` : '';
 }
+// v12.52 — สรุปการเทรนที่จบแล้ว (ทุกคนดูได้): ผลรายคน + รูปบรรยากาศ + บันทึกสรุป — ข้อมูลมาจาก Code.gs (trGet → summary)
+function trSummaryHtml(g){
+  const s = g.session; if(s.status !== 'closed') return '';
+  const m = g.summary;
+  if(!m) return `<div class="tr-sec"><b>📊 สรุปการเทรน</b><div class="ex-hint">${g._pending===false?'ยังโหลดสรุปไม่ได้ — ต้องอัปเดต Code.gs เป็นเวอร์ชันล่าสุด หรือลองเปิดใหม่':'⏳ กำลังโหลดสรุป...'}</div></div>`;
+  const R = {pass:['ผ่าน + ได้ Cer','ok'], cert:['มีใบ Cer ผู้ผลิตแล้ว','ok'], attended:['เข้าเทรน','ok'], reason:['มีเหตุผล','warn'], pending:['ยังไม่ครบ','bad'], absent:['ไม่ได้เข้าเทรน','bad']};
+  const rows = m.rows || [], okN = rows.filter(r=>r.res==='pass'||r.res==='cert'||r.res==='attended').length, reN = rows.filter(r=>r.res==='reason').length;
+  const ph = (m.photos||[]).filter(p=>p.driveFileId);
+  return `<div class="tr-sec"><b>📊 สรุปการเทรน</b>
+    <div class="ex-hint">จบ Training เมื่อ ${trH(exFmtDT(m.closedAt||s.closedAt))}</div>
+    <div class="tr-cnt"><span>ผู้เข้าเทรน ${rows.length} คน</span><span class="ok">ผ่าน/ครบ ${okN}</span><span class="warn">มีเหตุผล ${reN}</span><span class="${rows.length-okN-reN?'bad':'ok'}">อื่นๆ ${rows.length-okN-reN}</span></div>
+    ${rows.length?`<div style="overflow-x:auto"><table class="tr-sumtb"><tr><th>ชื่อ</th><th>เข้าเทรน</th><th>ผล</th></tr>${rows.map(r=>{ const x = R[r.res]||['-','']; return `<tr><td>${trH(r.name)}</td><td>${r.days}/${m.totalDays||'-'} วัน</td><td>${trChip(x[0],x[1])}${r.reason?`<div class="ex-hint">${trH(r.reason)}</div>`:''}</td></tr>`; }).join('')}</table></div>`:''}
+    ${m.closeNote?`<div class="tr-sec"><b>📝 บันทึกสรุป</b><div>${trH(m.closeNote)}</div></div>`:''}
+    <div class="tr-sec"><b>📷 รูปบรรยากาศ</b> <small>(${ph.length} รูป)</small>
+      <div class="tr-phg">${ph.map(p=>`<a href="${trH(safeHttpUrl(p.driveUrl)||('https://drive.google.com/file/d/'+encodeURIComponent(p.driveFileId)+'/view'))}" target="_blank" rel="noopener" title="${trH(p.fileName||'')}"><img loading="lazy" alt="${trH(p.fileName||'รูปบรรยากาศ')}" src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.driveFileId)}&sz=w400" onerror="this.replaceWith(document.createTextNode('📷 เปิดรูป'))"></a>`).join('')||'<div class="ex-hint">ไม่มีรูป</div>'}</div></div>
+  </div>`;
+}
 function trRenderDetail(){
   const root = $('tr-root'), g = TR.detail; if(!g) return;
   const s = g.session;
   root.innerHTML = `<div class="tr-back"><button class="btn btn-ghost btn-sm" data-tr="back">← กลับ</button></div>
     <div class="tr-hero" style="--tc:${trColor(s.category)}"><h2>${trH(s.title)}</h2><div class="ex-row" style="margin:6px 0 0">${trStatusChip(s)}${trCertChip(s)}${trMyChip(g.my)}</div></div>
-    ${trMyBlock(g)}${trInfoGrid(s)}
+    ${trMyBlock(g)}${trSummaryHtml(g)}${trInfoGrid(s)}
     <div class="tr-sec"><b>ตารางเรียน</b>${trDaysHtml(g)}</div>${trActionBar(g)}`;
 }
 async function trDoRequest(id){
@@ -20287,6 +20311,7 @@ function trOnEvent(e){
     case 'yr': TR.year += num('data-d'); TR.detail = null; trLoad(); return;
     case 'span': TR.span = v === 'month' ? 'month' : 'year'; try{ localStorage.setItem('f1_tr_span', TR.span); }catch(e){} trRender(); return;
     case 'view': TR.view = v; trRender(); return;
+    case 'fst': TR.st = v || ''; trRender(); return;
     case 'day': trOpenDay(t.getAttribute('data-d')); return;
     case 'open': trOpen(id); return;
     case 'mon': TR.month = num('data-m'); trRender(); return;
