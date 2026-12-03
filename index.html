@@ -6045,20 +6045,18 @@ async function fileHealthRun(apply, setStatus){
   for(const c of cols){ setStatus('อ่าน '+c+' ...'); const snap = await sdk.getDocs(sdk.collection(db,c)); snap.forEach(d=>take(d,c)); }
   setStatus('อ่านวิธีแก้ของ Error ...');
   try{ const snap = await sdk.getDocs(sdk.collectionGroup(db,'solutions')); snap.forEach(d=>take(d,'solutions')); }catch(e){ console.warn('[fh] solutions', e.message); }
-  const all = Array.from(docsById.keys()); const bad = []; let ok=0, first=true, serverMap={};
+  setStatus('อ่านรายการไฟล์ในชีต ...');
+  try{ const si = await examApiRetry('drvSheetIds', {}); (si.items||[]).forEach(x=>{ if(!docsById.has(x.id)){ docsById.set(x.id, []); colOf[x.id]='sheet'; } if(x.name && !hints[x.id]) hints[x.id]=x.name; }); }catch(e){ console.warn('[fh] sheet ids', e.message); }
+  const all = Array.from(docsById.keys()); const bad = []; let ok=0;
   const sum = { total: all.length, ok:0, trashed:0, gone:0, foreign:0, fixed:0, copied:0, unfixed:0, sheetFixed:0, docsUpdated:0, byCol:{}, applied: !!apply };
   const runBatch = async (ids, doApply)=>{
     const h = {}; ids.forEach(i=>{ if(hints[i]) h[i]=hints[i]; });
-    return await examApiRetry('drvAudit', { ids, hints:h, apply:!!doApply, sheets: first }); };
-  for(let i=0;i<all.length;i+=120){
-    setStatus('ตรวจไฟล์ใน Drive '+Math.min(i+120,all.length)+'/'+all.length+' ...');
-    const r = await runBatch(all.slice(i,i+120), false); first=false;
+    return await examApiRetry('drvAudit', { ids, hints:h, apply:!!doApply, sheets: !!doApply }); };
+  for(let i=0;i<all.length;i+=100){
+    setStatus('ตรวจไฟล์ใน Drive '+Math.min(i+100,all.length)+'/'+all.length+' ...');
+    const r = await runBatch(all.slice(i,i+100), false);
     sum.ok += r.ok; (r.bad||[]).forEach(b=>bad.push(b));
   }
-  // ชีต (Certs/Signatures/SessionFiles) — ตรวจฝั่งเซิร์ฟเวอร์ด้วย ids ว่าง
-  const rs = await examApiRetry('drvAudit', { ids:[], sheets:true, apply:false });
-  const seen = new Set(bad.map(b=>b.id)); (rs.bad||[]).forEach(b=>{ if(!seen.has(b.id)) { bad.push(b); } });
-  sum.ok += rs.ok;
   bad.forEach(b=>{ sum[b.st]=(sum[b.st]||0)+1; const c=colOf[b.id]||'sheet'; sum.byCol[c]=(sum.byCol[c]||0)+1; });
   sum.bad = bad.length;
   if(!apply || !bad.length){ sum.badList = bad; return sum; }
@@ -6066,7 +6064,7 @@ async function fileHealthRun(apply, setStatus){
   for(let i=0;i<badIds.length;i+=100){
     setStatus('ซ่อมลิงก์ '+Math.min(i+100,badIds.length)+'/'+badIds.length+' ...');
     const h = {}; badIds.slice(i,i+100).forEach(x=>{ if(hints[x]) h[x]=hints[x]; });
-    const r = await examApiRetry('drvAudit', { ids: badIds.slice(i,i+100), hints:h, apply:true, sheets: i===0 });
+    const r = await examApiRetry('drvAudit', { ids: badIds.slice(i,i+100), hints:h, apply:true, sheets:true });
     Object.assign(map, r.map||{}); sum.fixed+=r.fixed; sum.copied+=r.copied; sum.sheetFixed+=r.sheetFixed;
   }
   sum.unfixed = badIds.filter(x=>!map[x]).length;
