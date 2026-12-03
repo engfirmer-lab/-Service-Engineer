@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.52</title>
+<title>F1 Service — v12.53</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2779,8 +2779,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.52";
-const APP_UPDATED_AT = "3 ธันวาคม 2569 10:40 น. เวลาไทย";
+const APP_VERSION = "12.53";
+const APP_UPDATED_AT = "3 ธันวาคม 2569 12:30 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -19048,6 +19048,20 @@ function trActionBar(g){
   return btns ? `<div class="tr-bar">${btns}</div>` : '';
 }
 // v12.52 — สรุปการเทรนที่จบแล้ว (ทุกคนดูได้): ผลรายคน + รูปบรรยากาศ + บันทึกสรุป — ข้อมูลมาจาก Code.gs (trGet → summary)
+// v12.53 — ซ่อมลิงก์ไฟล์งานเทรนที่ชี้ไฟล์เก่าที่ถูกลบ (Manager) — ตรวจก่อน (ไม่แก้) → ยืนยัน → แก้จริง
+async function trHealFiles(){
+  if(!isManager()) return;
+  showLoadingOverlay('กำลังตรวจไฟล์งานเทรน...');
+  let r;
+  try{ r = await examApi('trHealFiles', {}); }catch(e){ hideLoadingOverlay(); alert(e.message); return; }
+  hideLoadingOverlay();
+  if(!r.broken){ alert('ตรวจ '+r.checked+' ไฟล์ — ไม่มีลิงก์เสีย'); return; }
+  if(!confirm('ตรวจ '+r.checked+' ไฟล์ พบลิงก์เสีย '+r.broken+' ไฟล์\nหาไฟล์สำเนาที่ตรงกันเจอ '+r.matched.length+' ไฟล์ · หาไม่เจอ/ไม่แน่ใจ '+r.unmatched.length+' ไฟล์\n\nกด ตกลง เพื่อซ่อมลิงก์ที่หาเจอ')) return;
+  showLoadingOverlay('กำลังซ่อมลิงก์...');
+  try{ const r2 = await examApi('trHealFiles', { apply:true }); hideLoadingOverlay(); showToast('✓ ซ่อมลิงก์แล้ว '+r2.fixed+' ไฟล์'+(r2.unmatched.length?' · เหลือ '+r2.unmatched.length+' ไฟล์ที่ต้องแนบใหม่':'')); }
+  catch(e){ hideLoadingOverlay(); alert(e.message); return; }
+  try{ if(TR.detail) TR.detail = await trGetFast(TR.detail.session.sessionId); trOpen(TR.detail.session.sessionId); }catch(e){}
+}
 function trSummaryHtml(g){
   const s = g.session; if(s.status !== 'closed') return '';
   const m = g.summary;
@@ -19061,7 +19075,8 @@ function trSummaryHtml(g){
     ${rows.length?`<div style="overflow-x:auto"><table class="tr-sumtb"><tr><th>ชื่อ</th><th>เข้าเทรน</th><th>ผล</th></tr>${rows.map(r=>{ const x = R[r.res]||['-','']; return `<tr><td>${trH(r.name)}</td><td>${r.days}/${m.totalDays||'-'} วัน</td><td>${trChip(x[0],x[1])}${r.reason?`<div class="ex-hint">${trH(r.reason)}</div>`:''}</td></tr>`; }).join('')}</table></div>`:''}
     ${m.closeNote?`<div class="tr-sec"><b>📝 บันทึกสรุป</b><div>${trH(m.closeNote)}</div></div>`:''}
     <div class="tr-sec"><b>📷 รูปบรรยากาศ</b> <small>(${ph.length} รูป)</small>
-      <div class="tr-phg">${ph.map(p=>`<a href="${trH(safeHttpUrl(p.driveUrl)||('https://drive.google.com/file/d/'+encodeURIComponent(p.driveFileId)+'/view'))}" target="_blank" rel="noopener" title="${trH(p.fileName||'')}"><img loading="lazy" alt="${trH(p.fileName||'รูปบรรยากาศ')}" src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.driveFileId)}&sz=w400" onerror="this.replaceWith(document.createTextNode('📷 เปิดรูป'))"></a>`).join('')||'<div class="ex-hint">ไม่มีรูป</div>'}</div></div>
+      ${ph.some(p=>p.dead)?`<div class="ex-note ex-bad">⚠ รูป ${ph.filter(p=>p.dead).length} รูปเปิดไม่ได้ (ไฟล์ใน Drive ถูกลบ/ย้ายลงถังขยะ)${isManager()?' <button class="btn btn-primary btn-sm" data-tr="healfiles">🔧 ซ่อมลิงก์รูป</button>':' — แจ้ง Manager ให้กดซ่อมลิงก์'}</div>`:''}
+      <div class="tr-phg">${ph.map(p=>p.dead?`<div class="ex-hint">⚠ ไฟล์หาย</div>`:`<a href="${trH(safeHttpUrl(p.driveUrl)||('https://drive.google.com/file/d/'+encodeURIComponent(p.driveFileId)+'/view'))}" target="_blank" rel="noopener" title="${trH(p.fileName||'')}"><img loading="lazy" alt="${trH(p.fileName||'รูปบรรยากาศ')}" src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.driveFileId)}&sz=w400" onerror="this.replaceWith(document.createTextNode('📷 เปิดรูป'))"></a>`).join('')||'<div class="ex-hint">ไม่มีรูป</div>'}</div></div>
   </div>`;
 }
 function trRenderDetail(){
@@ -20312,6 +20327,7 @@ function trOnEvent(e){
     case 'span': TR.span = v === 'month' ? 'month' : 'year'; try{ localStorage.setItem('f1_tr_span', TR.span); }catch(e){} trRender(); return;
     case 'view': TR.view = v; trRender(); return;
     case 'fst': TR.st = v || ''; trRender(); return;
+    case 'healfiles': trHealFiles(); return;
     case 'day': trOpenDay(t.getAttribute('data-d')); return;
     case 'open': trOpen(id); return;
     case 'mon': TR.month = num('data-m'); trRender(); return;
