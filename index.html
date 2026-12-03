@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.55</title>
+<title>F1 Service — v12.56</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1398,7 +1398,8 @@ setTimeout(function(){
       <!-- Sub-menu บันทึกข้อมูล -->
       <div class="subtab-bar" id="eng-record-subtabs" style="margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:0;">
         <button data-rsub="return_parts">📦 ส่งคืนอะไหล่ Office</button>
-        <button data-rsub="claim_report" class="active">📢 แจ้งเคลม/ปัญหา</button>
+        <button data-rsub="claim_report" class="active">🔧 เคลมอะไหล่</button>
+        <button data-rsub="report_issue">📋 แจ้งปัญหา</button>
         <button data-rsub="return_machine" disabled style="opacity:.45;cursor:not-allowed;" title="เร็วๆ นี้">🔁 ส่งเครื่องคืน Office</button>
         <button data-rsub="receive_machine" disabled style="opacity:.45;cursor:not-allowed;" title="เร็วๆ นี้">📥 รับเครื่องคืน Office</button>
       </div>
@@ -1407,12 +1408,21 @@ setTimeout(function(){
       <div id="eng-rsub-claim_report">
         <div class="panel-block" style="padding:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-            <div><h2 style="margin-bottom:2px;font-size:14px;">แจ้ง/เคลม ปัญหา</h2><p class="panel-sub" style="margin-bottom:0;font-size:11.5px;">ส่งถึง Sup Product โดยตรง</p></div>
-            <button class="btn btn-primary btn-sm" id="eng-quick-report-btn">📋 แจ้งปัญหา/อะไหล่หมดประกัน</button>
+            <div><h2 style="margin-bottom:2px;font-size:14px;">เคลมอะไหล่</h2><p class="panel-sub" style="margin-bottom:0;font-size:11.5px;">แนบใบงาน Factorium · ส่งถึง Sup Product โดยตรง</p></div>
             <button class="btn btn-primary btn-sm" id="eng-quick-claim-btn">🔧 เคลมอะไหล่</button>
           </div>
         </div>
         <!-- v8.42 — รายการเคลมย้ายไปอยู่ใน แท็บ งานของฉัน ทั้งหมดแล้ว -->
+      </div>
+
+      <!-- SUB: แจ้งปัญหา (v12.56 แยกออกจากเคลมอะไหล่) -->
+      <div id="eng-rsub-report_issue" style="display:none;">
+        <div class="panel-block" style="padding:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div><h2 style="margin-bottom:2px;font-size:14px;">แจ้งปัญหา</h2><p class="panel-sub" style="margin-bottom:0;font-size:11.5px;">ใช้เมื่อยังไม่มีใบงาน หรืออะไหล่หมดประกัน · ส่งถึง Sup Product โดยตรง</p></div>
+            <button class="btn btn-primary btn-sm" id="eng-quick-report-btn">📋 แจ้งปัญหา/อะไหล่หมดประกัน</button>
+          </div>
+        </div>
       </div>
 
       <!-- SUB: ส่งคืนอะไหล่ Office -->
@@ -2785,8 +2795,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.55";
-const APP_UPDATED_AT = "3 ธันวาคม 2569 15:00 น. เวลาไทย";
+const APP_VERSION = "12.56";
+const APP_UPDATED_AT = "3 ธันวาคม 2569 15:30 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -9039,7 +9049,8 @@ const NAVX = [
       { t:'เอกสาร Service',  m:'eng', tab:'service_docs', k:'f_docs', cap:'es' } ] },
     { t:'📋 บันทึกข้อมูล', badge:'eng-mywork-badge', subs:[
       { t:'ส่งคืนอะไหล่',   m:'eng', tab:'claim', rsub:'return_parts', k:'f_return', cap:'es' },
-      { t:'แจ้งเคลม/ปัญหา', m:'eng', tab:'claim', rsub:'claim_report', k:'f_claim', cap:'es' },
+      { t:'เคลมอะไหล่', m:'eng', tab:'claim', rsub:'claim_report', k:'f_claim', cap:'es' },
+      { t:'แจ้งปัญหา', m:'eng', tab:'claim', rsub:'report_issue', k:'f_claim', cap:'es' },
       { t:'รายการของฉัน',   m:'eng', tab:'my_work', badge:'eng-mywork-badge', k:'f_mywork', cap:'es' } ] },
     { t:'🎓 Certificate', subs:[
       { t:'ของฉัน',          m:'eng', tab:'cert', k:'f_cert', cap:'es' },
@@ -20799,7 +20810,7 @@ document.querySelectorAll('#eng-record-subtabs button[data-rsub]').forEach(btn=>
     document.querySelectorAll('#eng-record-subtabs button').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
     const sub = btn.getAttribute('data-rsub');
-    ['claim_report','return_parts'].forEach(k=>{
+    ['claim_report','report_issue','return_parts'].forEach(k=>{
       const el = $('eng-rsub-'+k); if(el) el.style.display = k===sub?'block':'none';
     });
     if(sub==='return_parts') initReturnPartsTab();
