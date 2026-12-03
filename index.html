@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.54</title>
+<title>F1 Service — v12.55</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2785,8 +2785,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.54";
-const APP_UPDATED_AT = "3 ธันวาคม 2569 14:00 น. เวลาไทย";
+const APP_VERSION = "12.55";
+const APP_UPDATED_AT = "3 ธันวาคม 2569 15:00 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -9878,7 +9878,7 @@ async function renderNotifList(){
       html += pendingMyClaims.map(c=>{
         const dateStr = c.createdAt ? new Date(c.createdAt).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'}) : '';
         const partInfo = c.parts && c.parts.length>0
-          ? c.parts.map(p=>`${escapeHtml(p.partNumber||'-')} ${escapeHtml(p.partName||'')} ×${escapeHtml(String(p.qty||p.count||1))}`).join(', ')
+          ? groupClaimParts(c.parts).map(g=>`${escapeHtml(g.partNumber||'-')} ${escapeHtml(g.partName||'')} ×${escapeHtml(g.hasQty?String(g.qty):'1')}`).join(', ')
           : '';
         const sn = c.serialNumber ? ` · S/N ${escapeHtml(c.serialNumber)}` : '';
         return `<div class="admin-row" data-notif-claim-open="${c.id}" style="cursor:pointer;flex-direction:column;align-items:flex-start;">
@@ -13859,7 +13859,7 @@ async function f1ClaimSave(){
 $('claim-save-btn').addEventListener('click', ()=>f1ClaimSave());
 
 function showClaimSuccessSummary(fields){
-  const partsRows = (fields.parts||[]).map(p=>`<tr><td>${escapeHtml(p.partNumber||'-')}</td><td>${escapeHtml(p.partName||'-')}</td><td>${escapeHtml((p.qty||'-').toString())} ชิ้น</td><td>${p.countQty?escapeHtml(p.countQty.toString())+' '+escapeHtml(p.countUnit||'Test'):'-'}</td></tr>`).join('');
+  const partsRows = (groupClaimParts(fields.parts).map(g=>`<tr><td>${escapeHtml(g.partNumber||'-')}</td><td>${escapeHtml(g.partName||'-')}</td><td>${escapeHtml(claimGroupQtyText(g))} ชิ้น</td><td>${g.counts.length?escapeHtml(claimGroupCountText(g)):'-'}</td></tr>`).join(''));
   const attSummary = CLAIM_ATTACHMENT_GROUPS.map(g=>`${escapeHtml(g.label)}: ${(fields.attachments&&fields.attachments[g.key]?fields.attachments[g.key].length:0)} ไฟล์`).join('<br>');
   $('claim-success-body').innerHTML = `
     <div class="meta-item"><div class="k">${fields.type==='report'?'ผู้แจ้ง':'ผู้เคลม'}</div><div class="v">${escapeHtml(fields.claimant)}</div></div>
@@ -13880,7 +13880,7 @@ function showClaimSuccessSummary(fields){
 }
 // สร้าง HTML สรุปเคลมจาก claim object (ใช้ได้ทั้งใน modal และ hidden div)
 function buildClaimSummaryHTML(c){
-  const partsRows = (c.parts||[]).map(p=>`<tr><td>${escapeHtml(p.partNumber||'-')}</td><td>${escapeHtml(p.partName||'-')}</td><td>${escapeHtml(((p.qty||p.count||'-')).toString())} ชิ้น</td><td>${p.countQty?escapeHtml(p.countQty.toString())+' '+escapeHtml(p.countUnit||'Test'):'-'}</td></tr>`).join('');
+  const partsRows = (groupClaimParts(c.parts).map(g=>`<tr><td>${escapeHtml(g.partNumber||'-')}</td><td>${escapeHtml(g.partName||'-')}</td><td>${escapeHtml(claimGroupQtyText(g))} ชิ้น</td><td>${g.counts.length?escapeHtml(claimGroupCountText(g)):'-'}</td></tr>`).join(''));
   const attKeys = CLAIM_ATTACHMENT_GROUPS ? CLAIM_ATTACHMENT_GROUPS.map(g=>`${escapeHtml(g.label)}: ${(c.attachments&&c.attachments[g.key]?c.attachments[g.key].length:0)} ไฟล์`).join('<br>') : '';
   return `
     <div style="text-align:center;margin-bottom:14px;">
@@ -14391,9 +14391,9 @@ const CLAIMS_COLUMNS = [
   { key:'model', label:'รุ่น', getValue:c=>c.model||'-' },
   { key:'serialNumber', label:'S/N', getValue:c=>c.serialNumber||'-' },
   { key:'problem', label:'อาการ', getValue:c=>c.problem||'-' },
-  { key:'partNumber', label:'Part Number', getValue:c=>(c.parts&&c.parts.length?c.parts.map(p=>p.partNumber||'-'):['-']) },
-  { key:'partName', label:'Part Name', getValue:c=>(c.parts&&c.parts.length?c.parts.map(p=>p.partName||'-'):['-']) },
-  { key:'partCount', label:'จำนวน', getValue:c=>(c.parts&&c.parts.length?c.parts.map(p=>qtyInt(p.qty||p.count)):['-']) },
+  { key:'partNumber', label:'Part Number', getValue:c=>(c.parts&&c.parts.length?groupClaimParts(c.parts).map(g=>g.partNumber||'-'):['-']) },
+  { key:'partName', label:'Part Name', getValue:c=>(c.parts&&c.parts.length?groupClaimParts(c.parts).map(g=>g.partName||'-'):['-']) },
+  { key:'partCount', label:'จำนวน', getValue:c=>(c.parts&&c.parts.length?groupClaimParts(c.parts).map(g=>claimGroupQtyText(g)):['-']) },
   { key:'openDate', label:'วันที่เปิดเคส', getValue:c=>dateTh(c.openDate)||'-' }, // v12.19 — Sup กรอกเอง
   { key:'closeDate', label:'วันที่จบเคส', getValue:c=>dateTh(closeDateOf(c))||'-' }, // v12.07 — วันที่ Sup กรอกตอนจบเคส (เอาวันที่แก้ไขออกจากตารางแล้ว)
   { key:'serviceOrderNo', label:'Service Order', getValue:c=>c.serviceOrderNo||'-' },
@@ -14468,6 +14468,23 @@ document.addEventListener('click', (e)=>{
 // v12.20 — ชื่อผู้แจ้งเฉพาะชื่อ (ตัดเขต/ต่อท้าย เช่น "ตุ๊ก - เหนือบน" → "ตุ๊ก") · จำนวนเป็นจำนวนเต็ม ไม่มีทศนิยม
 function claimantShort(c){ return String((c&&c.claimant)||'-').split(/\s+[-–—]\s+/)[0].trim() || '-'; }
 function qtyInt(v){ const n = parseFloat(v); return (v!==undefined && v!==null && v!=='' && isFinite(n)) ? String(Math.trunc(n)) : '-'; }
+// v12.55 — กฎ: "การกรอก" กับ "การสรุป/แสดงผล" ต่างกัน — ตอนกรอก ช่างลงอะไหล่ทีละชิ้น (เก็บ Count แยกรายชิ้น)
+//   แต่ทุกที่ที่สรุป/แสดง (ตารางเคลม, รายละเอียด, สรุปหลังส่ง, ข้อความแจ้ง) ต้องรวมอะไหล่ที่ Part number + Part name เหมือนกันในใบเดียวกันเป็นแถวเดียว (จำนวน = ผลรวม, Count เรียงเป็นรายชิ้น)
+//   การเพิ่ม/แก้หน้าสรุปใหม่ในอนาคตต้องเรียก groupClaimParts() เสมอ · ข้อมูลที่เก็บและไฟล์ส่งออก (Sheet/Excel) ยังแยกทีละชิ้นตามเดิม
+function groupClaimParts(parts){
+  const out=[], idx=new Map();
+  (parts||[]).forEach(p=>{
+    if(!p) return;
+    const k=String(p.partNumber||'').trim().toLowerCase()+'||'+String(p.partName||'').trim().toLowerCase();
+    let g=idx.get(k);
+    if(!g){ g={ partNumber:p.partNumber||'', partName:p.partName||'', qty:0, hasQty:false, counts:[] }; idx.set(k,g); out.push(g); }
+    const n=parseFloat(p.qty||p.count); if(isFinite(n)){ g.qty+=Math.trunc(n); g.hasQty=true; }
+    if(p.countQty && p.countUnit!=='ไม่มี') g.counts.push(String(p.countQty)+' '+(p.countUnit||'Test'));
+  });
+  return out;
+}
+function claimGroupCountText(g){ return g.counts.length ? g.counts.map((t,i)=>(g.counts.length>1?'ชิ้น '+(i+1)+': ':'')+t).join(' · ') : ''; }
+function claimGroupQtyText(g){ return g.hasQty ? String(g.qty) : '-'; }
 function claimTypeLabel(c){ return (c && c.type==='report') ? 'แจ้งปัญหา' : 'เคลมอะไหล่'; }
 function claimTypeBadge(c){ const r=(c&&c.type==='report'); const col=r?'#d97706':'#2563eb'; return `<span style="font-size:11px;font-weight:700;color:${col};white-space:nowrap;">${r?'แจ้งปัญหา':'เคลมอะไหล่'}</span>`; } // v12.29 ตัวอักษรล้วน ไม่มีสัญลักษณ์
 function renderClaimsView(){
@@ -14494,10 +14511,10 @@ function renderClaimsView(){
   if(claims.length===0 && Object.keys(claimsColumnFilters).length===0){ list.innerHTML = `<p style="font-size:12.5px;color:var(--text-faint);">ยังไม่มีรายการเคลม/แจ้งปัญหา</p>`; return; }
   const rowsHtml = claims.map(c=>{
     const st = claimStatusInfo(c.status);
-    const parts = (c.parts&&c.parts.length) ? c.parts : [{partNumber:'-',partName:'-',qty:'-'}];
-    const partNumbers = parts.map(p=>escapeHtml(p.partNumber||'-')).join('<br>');
-    const partNames = parts.map(p=>escapeHtml(p.partName||'-')).join('<br>');
-    const partCounts = parts.map(p=>escapeHtml(qtyInt(p.qty||p.count))).join('<br>');
+    const parts = (c.parts&&c.parts.length) ? groupClaimParts(c.parts) : [{partNumber:'-',partName:'-',qty:0,hasQty:false,counts:[]}];
+    const partNumbers = parts.map(g=>escapeHtml(g.partNumber||'-')).join('<br>');
+    const partNames = parts.map(g=>escapeHtml(g.partName||'-')).join('<br>');
+    const partCounts = parts.map(g=>{ const t=claimGroupCountText(g); return `<span${t?` title="${escapeHtml(t)}"`:''}>${escapeHtml(claimGroupQtyText(g))}</span>`; }).join('<br>');
     const symptomFull = c.problem||'';
     const symptomShort = escapeHtml(symptomFull||'-');
     return `<tr data-claimrow="${c.id}">
@@ -14553,7 +14570,7 @@ function openClaimDetail(id){
       renderEngMyClaimsList();
     }
   }
-  const partsRows = (c.parts||[]).map(p=>`<tr><td>${escapeHtml(p.partNumber||'-')}</td><td>${escapeHtml(p.partName||'-')}</td><td>${escapeHtml((p.qty||p.count||'-').toString())} ชิ้น</td><td>${p.countQty?escapeHtml(p.countQty.toString())+' '+escapeHtml(p.countUnit||'Test'):'-'}</td></tr>`).join('');
+  const partsRows = (groupClaimParts(c.parts).map(g=>`<tr><td>${escapeHtml(g.partNumber||'-')}</td><td>${escapeHtml(g.partName||'-')}</td><td>${escapeHtml(claimGroupQtyText(g))} ชิ้น</td><td>${g.counts.length?escapeHtml(claimGroupCountText(g)):'-'}</td></tr>`).join(''));
   const claimImageCount = CLAIM_ATTACHMENT_GROUPS.reduce((n,g)=>n+((c.attachments&&c.attachments[g.key])?c.attachments[g.key].filter(a=>a.kind==='image').length:0), 0);
   const attGroupsHtml = CLAIM_ATTACHMENT_GROUPS.map(g=>{
     const items = (c.attachments && c.attachments[g.key]) ? c.attachments[g.key] : [];
@@ -15536,7 +15553,7 @@ function renderMgrPendingClaims(){
       const dateStr = c.createdAt ? new Date(c.createdAt).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'}) : '';
       // แสดง part info เพื่อบอกว่าเคลมอะไร
       const partInfo = c.parts && c.parts.length>0
-        ? c.parts.map(p=>`${escapeHtml(p.partNumber||'-')} ${escapeHtml(p.partName||'')} ×${escapeHtml(String(p.qty||p.count||1))}`).join(', ')
+        ? groupClaimParts(c.parts).map(g=>`${escapeHtml(g.partNumber||'-')} ${escapeHtml(g.partName||'')} ×${escapeHtml(g.hasQty?String(g.qty):'1')}`).join(', ')
         : '';
       return `<div class="admin-row" data-claim-open="${c.id}" style="margin-bottom:4px;cursor:pointer;flex-direction:column;align-items:flex-start;">
         <div class="admin-row-main" style="width:100%;justify-content:space-between;">
@@ -22780,7 +22797,7 @@ function mgrRenderAllClaims(){
   const head=['Sup เจ้าของ'].concat(CLAIMS_COLUMNS.map(c=>c.label));
   const body=rows.map(({c,sup})=>{
     const st=claimStatusInfo(c.status);
-    const multi=f=>(c.parts&&c.parts.length?c.parts:[{}]).map(p=>escapeHtml(f(p))).join('<br>');
+    const multi=f=>(c.parts&&c.parts.length?groupClaimParts(c.parts):[{}]).map(p=>escapeHtml(f(p))).join('<br>');
     return `<tr data-mclaim="${c.id}">
       <td style="white-space:nowrap;font-weight:600;" title="${escapeHtml(sup)}">${escapeHtml(supNick(sup))}</td>
       <td style="white-space:nowrap;">${claimTypeBadge(c)}</td>
@@ -22794,7 +22811,7 @@ function mgrRenderAllClaims(){
       <td style="min-width:240px;max-width:360px;white-space:normal;" title="${escapeHtml(c.problem||'')}"><div class="clamp2">${escapeHtml(c.problem||'-')}</div></td>
       <td style="white-space:nowrap;">${multi(p=>p.partNumber||'-')}</td>
       <td style="white-space:nowrap;">${multi(p=>p.partName||'-')}</td>
-      <td style="white-space:nowrap;">${multi(p=>qtyInt(p.qty||p.count))}</td>
+      <td style="white-space:nowrap;">${multi(g=>g.partNumber===undefined?'-':claimGroupQtyText(g))}</td>
       <td style="white-space:nowrap;">${escapeHtml(dateTh(c.openDate)||'-')}</td>
       <td style="white-space:nowrap;">${escapeHtml(dateTh(closeDateOf(c))||'-')}</td>
       <td style="white-space:nowrap;">${escapeHtml(c.serviceOrderNo||'-')}</td>
