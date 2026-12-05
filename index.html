@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.57</title>
+<title>F1 Service — v12.58</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1248,8 +1248,24 @@ body.ceo-ro .btn-danger,body.ceo-ro [data-ceo-hide]{display:none !important}
 .tr-stf{margin:8px 0;flex-wrap:wrap}.tr-stf small{opacity:.7}
 .tr-sumtb{width:100%;border-collapse:collapse}.tr-sumtb td,.tr-sumtb th{padding:6px 5px;border-bottom:1px solid rgba(128,128,128,.25);text-align:left;font-size:13px}
 .tr-phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px}.tr-phg a{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:rgba(128,128,128,.15);font-size:12px;text-align:center}.tr-phg img{width:100%;height:100%;object-fit:cover;display:block}
+/* v12.58 — กฎ: หัวตาราง (th) ทุกตารางในแอพ จัดกึ่งกลางเสมอ (Excel ที่สร้างก็จัดหัวตารางกึ่งกลาง — ดู xlsxCenterHeaders) */
+table th{text-align:center !important;vertical-align:middle;}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+/* v12.58 — กฎ: Excel ที่แอพสร้างทุกไฟล์ ต้องจัดหัวตาราง (แถวแรก) กึ่งกลางเสมอ — ใช้ xlsx-js-style (เข้ากันได้กับ SheetJS) แล้วครอบ write/writeFile ให้จัดหัวตารางให้อัตโนมัติ */
+(function(){
+  if(typeof XLSX==='undefined') return;
+  function center(wb){
+    try{ (wb.SheetNames||[]).forEach(n=>{ const ws=wb.Sheets[n]; if(!ws||!ws['!ref']) return; const r=XLSX.utils.decode_range(ws['!ref']);
+      for(let c=r.s.c;c<=r.e.c;c++){ const a=XLSX.utils.encode_cell({r:r.s.r,c}); const cell=ws[a]; if(!cell) continue;
+        cell.s=Object.assign({}, cell.s||{}, { alignment:{ horizontal:'center', vertical:'center', wrapText:true }, font:Object.assign({bold:true}, (cell.s&&cell.s.font)||{}) }); } }); }catch(e){}
+  }
+  const w=XLSX.writeFile, w2=XLSX.write;
+  XLSX.writeFile=function(wb){ center(wb); return w.apply(this, arguments); };
+  XLSX.write=function(wb){ center(wb); return w2.apply(this, arguments); };
+})();
+</script>
 <script id="pdfjs-embedded">
 /* pdfjs-dist 3.11.174 build/pdf.min.js — ฝังไว้ในไฟล์นี้โดยตรง (v8.70) เพื่อไม่ต้องพึ่ง CDN ตอนรันไทม์ ทำงานได้แน่นอนทุกเครื่อง/เครือข่าย/OS รวม iOS */
 /**
@@ -2795,8 +2811,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.57";
-const APP_UPDATED_AT = "5 ธันวาคม 2569 22:00 น. เวลาไทย";
+const APP_VERSION = "12.58";
+const APP_UPDATED_AT = "5 ธันวาคม 2569 22:30 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -22838,20 +22854,28 @@ $('mgr-claims-export-btn').addEventListener('click',()=>{
   const rows=mgrClaimsAllFiltered();
   if(!rows.length){ showToast('ไม่มีรายการให้ Export'); return; }
   // v12.32 — รูปแบบตามที่ Jackky กำหนด: 13 คอลัมน์ · อะไหล่ 1 รายการ = 1 แถว · เรียงใหม่→เก่า
-  const heads=['วันที่รับแจ้ง','วันที่พบปัญหา','ชื่อผู้แจ้ง','ชื่อ รพ.','รุ่น','S/N','อาการ','Part Number','Part Name','จำนวน','วันที่เปิดเคส','Service Order','หมายเหตุ'];
+  // v12.58 — คอลัมน์/ลำดับเหมือนตารางสรุปรวม + ลิงก์รูปสรุป/ไฟล์แนบ · อะไหล่ชื่อเดียวกันรวมเป็นแถวเดียว (groupClaimParts)
+  const heads=['Sup เจ้าของ'].concat(CLAIMS_COLUMNS.map(c=>c.label)).concat(['รูปสรุป','ไฟล์แนบ']);
   const aoa=[heads];
-  rows.forEach(({c})=>{
-    const base1=[c.createdAt?new Date(c.createdAt).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'}):'', dateTh(c.problemDate)||'', claimantShort(c)==='-'?'':claimantShort(c), c.siteName||'', c.model||'', c.serialNumber||'', c.problem||''];
-    const base2=[dateTh(c.openDate)||'', c.serviceOrderNo||'', c.note||''];
-    const parts=(c.parts&&c.parts.length)?c.parts:[{}];
-    parts.forEach(pt=>{
-      const q=parseFloat(pt.qty||pt.count);
-      aoa.push(base1.concat([pt.partNumber||'', pt.partName||'', isFinite(q)?Math.trunc(q):''], base2));
+  const links=[];
+  rows.forEach(({c,sup})=>{
+    const st=claimStatusInfo(c.status);
+    const gs=(c.parts&&c.parts.length)?groupClaimParts(c.parts):[{partNumber:'',partName:'',qty:0,hasQty:false,counts:[]}];
+    gs.forEach((g,i)=>{
+      const first=(i===0);
+      aoa.push([ supNick(sup), claimTypeLabel(c), st.label,
+        c.createdAt?new Date(c.createdAt).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'}):'', dateTh(c.problemDate)||'',
+        claimantShort(c)==='-'?'':claimantShort(c), c.siteName||'', c.model||'', c.serialNumber||'', c.problem||'',
+        g.partNumber||'', g.partName||'', g.hasQty?g.qty:'',
+        dateTh(c.openDate)||'', c.serviceOrderNo||'', dateTh(closeDateOf(c))||'', c.note||'',
+        first&&safeHttpUrl(c.summaryImageUrl)?'รูปสรุป':'', first&&safeHttpUrl(c.driveFolderUrl)?'ไฟล์แนบ':'' ]);
+      links.push([aoa.length-1, first?safeHttpUrl(c.summaryImageUrl):'', first?safeHttpUrl(c.driveFolderUrl):'']);
     });
   });
   const wb=XLSX.utils.book_new();
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[12,12,12,38,11,18,40,18,34,8,13,16,28].map(w=>({wch:w}));
+  links.forEach(([r,u1,u2])=>{ const n=heads.length; if(u1&&ws[XLSX.utils.encode_cell({r,c:n-2})]) ws[XLSX.utils.encode_cell({r,c:n-2})].l={Target:u1}; if(u2&&ws[XLSX.utils.encode_cell({r,c:n-1})]) ws[XLSX.utils.encode_cell({r,c:n-1})].l={Target:u2}; });
+  ws['!cols']=[10,10,10,12,12,12,38,11,18,40,18,34,8,13,16,12,28,10,10].map(w=>({wch:w}));
   XLSX.utils.book_append_sheet(wb,ws,'เคลม-แจ้งปัญหา');
   XLSX.writeFile(wb,`claims-all-sup-${new Date().toISOString().slice(0,10)}.xlsx`);
   showToast(`⬇ Export ${aoa.length-1} แถวแล้ว`);
