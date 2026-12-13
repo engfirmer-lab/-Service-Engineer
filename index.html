@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.59
-  อัปเดตล่าสุด   : 13 ธันวาคม 2569 16:30 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.60
+  อัปเดตล่าสุด   : 13 ธันวาคม 2569 20:15 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.59</title>
+<title>F1 Service — v12.60</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2811,8 +2811,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.59";
-const APP_UPDATED_AT = "13 ธันวาคม 2569 16:30 น. เวลาไทย";
+const APP_VERSION = "12.60";
+const APP_UPDATED_AT = "13 ธันวาคม 2569 20:15 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -4669,6 +4669,7 @@ const GOOGLE_CLIENT_ID = "652851518589-9jdarip7ndm82967s3bkllnbcj9hmuvh.apps.goo
 
 /* ===================== GOOGLE DRIVE — เก็บรูปภาพ/เอกสารจริง ===================== */
 const DRIVE_ROOT_FOLDER_ID = "1YU4DnoLvTTos9cquH6c7kXczXKMYpAQu"; // โฟลเดอร์ "Service Center"
+const BACKUPS_FOLDER_ID = "1aaBmPweBVdu2fet_4zH1CFl2pymssKZz"; // v12.60 ล็อก ID โฟลเดอร์ Backups (ของ engfirmer ที่บอทสำรองเขียนอยู่) กันหยิบผิดตัวเมื่อชื่อซ้ำ
 let driveAccessToken = null;
 let driveTokenExpiry = 0; // timestamp ms ที่ token จะหมดอายุ
 let driveTokenClient = null;
@@ -15907,7 +15908,7 @@ async function cleanupOldBackupsInDrive(folderId, daysToKeep){
 }
 /* ===================== เช็คสถานะ Backup อัตโนมัติล่าสุด (อ่านไฟล์ที่สคริปต์อัตโนมัติเขียนไว้) ===================== */
 async function fetchBackupStatus(){
-  const backupsFolderId = await driveFindOrCreateFolder('Backups', DRIVE_ROOT_FOLDER_ID);
+  const backupsFolderId = BACKUPS_FOLDER_ID;
   const token = await ensureDriveAccess();
   const q = encodeURIComponent(`'${backupsFolderId}' in parents and name='backup-status.json' and trashed=false`);
   const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, { headers:{ Authorization:`Bearer ${token}` } });
@@ -15950,7 +15951,7 @@ async function handleBackupToDriveNow(statusElId){
     const excelBlob = new Blob([excelArray], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 
     if(statusEl) statusEl.textContent = 'กำลังอัปโหลดเข้า Google Drive...';
-    const backupsFolderId = await driveFindOrCreateFolder('Backups', DRIVE_ROOT_FOLDER_ID);
+    const backupsFolderId = BACKUPS_FOLDER_ID;
     const dateFolderName = bangkokDateFolder(); // YYYY-MM-DD ตามเวลาไทย
     const dateFolderId = await driveFindOrCreateFolder(dateFolderName, backupsFolderId);
     await driveUploadFile(jsonBlob, `trbl-backup-${stamp}.json`, 'application/json', dateFolderId);

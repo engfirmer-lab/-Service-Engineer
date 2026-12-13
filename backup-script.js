@@ -18,6 +18,8 @@ const fs = require('fs');
 
 const serviceAccountKey = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
 const DRIVE_FOLDER_ID = process.env.DRIVE_FOLDER_ID;
+// ล็อก ID โฟลเดอร์ Backups (กันหยิบผิดตัวเมื่อมีชื่อซ้ำ) — ตั้ง env BACKUPS_FOLDER_ID เพื่อเปลี่ยนได้
+const BACKUPS_FOLDER_ID = process.env.BACKUPS_FOLDER_ID || '1aaBmPweBVdu2fet_4zH1CFl2pymssKZz';
 
 // Firestore ยังใช้ Service Account เหมือนเดิม (จุดนี้ไม่มีปัญหา) — เปลี่ยนเฉพาะฝั่ง Drive
 const firebaseApp = initializeApp({ credential: cert(serviceAccountKey) });
@@ -261,7 +263,7 @@ async function main(schedule){
     return folderRes.data.id;
   }
 
-  const backupsFolderId = await findOrCreateFolder('Backups', DRIVE_FOLDER_ID);
+  const backupsFolderId = BACKUPS_FOLDER_ID;
   const dateFolderId = await findOrCreateFolder(dateStamp, backupsFolderId); // แยกเป็นโฟลเดอร์ตามวันที่ก่อน
 
   await drive.files.create({
@@ -325,20 +327,7 @@ async function cleanupOldBackups(folderId, daysToKeep){
 // ไม่ใช้ Firestore เพราะ Service Account ตั้งใจให้เป็น "อ่านอย่างเดียว" เพื่อความปลอดภัย (ถ้า Key หลุดจะได้เขียน/ลบอะไรไม่ได้)
 async function writeStatusFile(success, errorMessage){
   try{
-    const searchRes = await drive.files.list({
-      q: `'${DRIVE_FOLDER_ID}' in parents and name='Backups' and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-      fields: 'files(id, name)',
-    });
-    let backupsFolderId;
-    if (searchRes.data.files.length > 0) {
-      backupsFolderId = searchRes.data.files[0].id;
-    } else {
-      const folderRes = await drive.files.create({
-        resource: { name: 'Backups', mimeType: 'application/vnd.google-apps.folder', parents: [DRIVE_FOLDER_ID] },
-        fields: 'id',
-      });
-      backupsFolderId = folderRes.data.id;
-    }
+    const backupsFolderId = BACKUPS_FOLDER_ID;
 
     const statusContent = JSON.stringify({
       success,
