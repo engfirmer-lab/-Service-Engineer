@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.58</title>
+<title>F1 Service — v12.59</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1321,7 +1321,7 @@ setTimeout(function(){
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <div class="brand">
         <img src="firmer-logo.png" alt="Firmer" class="brand-logo">
-        <div class="brand-text"><h1>F1 Service</h1><p id="app-version-label">Version 7.64</p></div>
+        <div class="brand-text"><h1>F1 Service</h1><p id="app-version-label">&nbsp;</p><!-- v12.59 — ตัวเลขเวอร์ชันมาจาก APP_VERSION ใน JS เท่านั้น (ห้ามพิมพ์ตัวเลขตายตัวที่นี่ ไม่งั้นค้างเวอร์ชันเก่า) --></div>
       </div>
       <button class="theme-toggle-btn" id="theme-toggle-btn" title="สลับธีมมืด/สว่าง">🌙</button>
       <div class="rolesel" id="rolesel" style="display:none;"><button class="role-btn" id="role-btn" type="button"></button><div class="role-menu" id="role-menu"></div></div>
@@ -2623,7 +2623,7 @@ setTimeout(function(){
   </div>
 
   <!-- ท้ายหน้า: ต้องอยู่ล่างสุดของทุกหน้าเสมอ (อยู่นอกทุก view) — ห้ามย้ายไปไว้ใน view ใด view หนึ่ง -->
-  <div id="app-footer-version" style="text-align:center;padding:24px 0 8px;font-size:11px;color:var(--text-faint);">จัดทำโดย Visanu Sombatpattanakul · เริ่มสร้าง 26 สิงหาคม 2569 · เวอร์ชัน 7.47 (อัปเดตล่าสุด 20 กันยายน 2569 เวลาไทย)</div>
+  <div id="app-footer-version" style="text-align:center;padding:24px 0 8px;font-size:11px;color:var(--text-faint);">จัดทำโดย Visanu Sombatpattanakul · เริ่มสร้าง 26 สิงหาคม 2569</div>
 
   <!-- modal ประเมินผลการตรวจรับ RP (Admin Service) -->
   <div class="modal-overlay" id="rp-eval-modal">
@@ -2811,8 +2811,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.58";
-const APP_UPDATED_AT = "5 ธันวาคม 2569 22:30 น. เวลาไทย";
+const APP_VERSION = "12.59";
+const APP_UPDATED_AT = "13 ธันวาคม 2569 16:30 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
