@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.71
-  อัปเดตล่าสุด   : 15 ธันวาคม 2569 12:05 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.72
+  อัปเดตล่าสุด   : 15 ธันวาคม 2569 13:25 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.71</title>
+<title>F1 Service — v12.72</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -321,6 +321,9 @@
   .solution-imgs img:hover{transform:scale(1.03);}
   .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:10px;}
   .meta-item .k{font-family:'IBM Plex Mono';font-size:9.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;}
+  /* v12.72 — หน้ารายละเอียดเคลม/แจ้งปัญหา: หัวข้ออ่านง่ายขึ้น (13px ตัวหนา ฟอนต์ไทยปกติ) */
+  #claim-detail-modal .meta-item .k{font-family:inherit;font-size:13px;font-weight:600;color:var(--text,#333);text-transform:none;letter-spacing:0;margin-bottom:3px;}
+  #claim-detail-modal .meta-item input[type=date]{font-size:14px;}
   .meta-item .v{color:var(--text-dim);line-height:1.4;}
   .fb-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap;}
   .fb-btn{font-family:'Sarabun';font-weight:600;font-size:12.5px;padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text-dim);cursor:pointer;transition:.12s;}
@@ -2815,8 +2818,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.71";
-const APP_UPDATED_AT = "15 ธันวาคม 2569 12:05 น. เวลาไทย";
+const APP_VERSION = "12.72";
+const APP_UPDATED_AT = "15 ธันวาคม 2569 13:25 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -14670,7 +14673,7 @@ function openClaimDetail(id){
     <div style="font-size:12px;color:var(--text-faint);margin:10px 0 4px;">วันที่ (Sup กรอกเอง) — ${c.type==='report' ? 'ต้องกรอกวันที่จบเคสก่อนเสร็จสิ้น' : 'ต้องกรอกครบทุกช่องก่อนเสร็จสิ้นและย้ายไป Google Sheet (วันที่ได้รับจากผู้ผลิต = วันที่ได้รับอะไหล่ในชีต)'}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;">${claimDateFieldsOf(c).map((f,i)=>`<div class="meta-item" style="margin:0;"><div class="k">${i+1}. ${f.label}</div><div class="v"><input type="date" id="${f.id}" value="${escapeHtml(claimDateValue(c,f))}" style="width:100%;"></div></div>`).join('')}</div>
     <div class="meta-item"><div class="k">หมายเหตุ</div><div class="v"><textarea id="claim-detail-note" rows="2" placeholder="หมายเหตุ (ถ้ามี)" style="width:100%;resize:vertical;">${escapeHtml(c.note||'')}</textarea></div></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px;"><button class="btn btn-primary btn-sm" id="claim-detail-save-all">บันทึกข้อมูลเคลม</button>${c.type==='report' ? `<button class="btn btn-ghost btn-sm" id="claim-detail-to-claim-btn" title="แจ้งปัญหานี้ต้องเคลมอะไหล่ด้วย — เปลี่ยนประเภทเป็นเคลมอะไหล่ (สถานะ รอเคลม)">🔧 เปลี่ยนเป็นเคลมอะไหล่</button>` : `<button class="btn btn-ghost btn-sm" id="claim-detail-to-report-btn" title="ไม่ต้องเคลมกับผู้ผลิตแล้ว — เปลี่ยนประเภทเป็นแจ้งปัญหา (เก็บข้อมูลอย่างเดียว)">📋 เปลี่ยนเป็นแจ้งปัญหา</button>`}<button class="btn btn-ghost btn-sm" id="claim-detail-archive-btn" title="${c.type==='report' ? 'กรอกวันที่จบเคสแล้วบันทึก จากนั้นกดครั้งเดียว ระบบตั้งสถานะเสร็จสิ้นและย้ายลง Google Sheet' : 'ย้ายได้เมื่อสถานะ เสร็จสิ้น และกรอกวันที่ครบ (บันทึกก่อน)'}">${c.type==='report' ? '🗄️ จบเคส · ย้ายไป Google Sheet' : '🗄️ ย้ายไป Google Sheet'}</button></div>`
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px;"><button class="btn btn-ghost btn-sm" id="claim-detail-back-btn" style="margin-right:auto;">← ย้อนกลับ</button><button class="btn btn-primary btn-sm" id="claim-detail-save-all">บันทึกข้อมูลเคลม</button>${c.type==='report' ? `<button class="btn btn-ghost btn-sm" id="claim-detail-to-claim-btn" title="แจ้งปัญหานี้ต้องเคลมอะไหล่ด้วย — เปลี่ยนประเภทเป็นเคลมอะไหล่ (สถานะ รอเคลม)">🔧 เปลี่ยนเป็นเคลมอะไหล่</button>` : `<button class="btn btn-ghost btn-sm" id="claim-detail-to-report-btn" title="ไม่ต้องเคลมกับผู้ผลิตแล้ว — เปลี่ยนประเภทเป็นแจ้งปัญหา (เก็บข้อมูลอย่างเดียว)">📋 เปลี่ยนเป็นแจ้งปัญหา</button>`}<button class="btn btn-ghost btn-sm" id="claim-detail-archive-btn" title="${c.type==='report' ? 'กรอกวันที่จบเคสแล้วบันทึก จากนั้นกดครั้งเดียว ระบบตั้งสถานะเสร็จสิ้นและย้ายลง Google Sheet' : 'ย้ายได้เมื่อสถานะ เสร็จสิ้น และกรอกวันที่ครบ (บันทึกก่อน)'}">${c.type==='report' ? '🗄️ จบเคส · ย้ายไป Google Sheet' : '🗄️ ย้ายไป Google Sheet'}</button></div>`
     : `${claimDateFieldsOf(c).filter(f=>claimDateValue(c,f)).map(f=>`<div class="meta-item"><div class="k">${f.label}</div><div class="v">${escapeHtml(dateTh(claimDateValue(c,f)))}</div></div>`).join('')}
     <div class="meta-item"><div class="k">สถานะ</div><div class="v"><span style="color:${st.color};font-weight:600;">${st.label}</span></div></div>
     ${c.note ? `<div class="meta-item"><div class="k">หมายเหตุ</div><div class="v" style="white-space:pre-wrap;">${escapeHtml(c.note)}</div></div>` : ''}`}
@@ -14846,6 +14849,7 @@ function openClaimDetail(id){
     }
   }
   $('claim-detail-close-btn').addEventListener('click', ()=>$('claim-detail-modal').classList.remove('show'));
+  if($('claim-detail-back-btn')) $('claim-detail-back-btn').addEventListener('click', ()=>$('claim-detail-modal').classList.remove('show')); // v12.72 — ย้อนกลับใกล้ปุ่มบันทึก ไม่ต้องเลื่อนขึ้น/ลงไปปิด
   $('claim-detail-modal').classList.add('show');
 }
 $('claim-detail-close').addEventListener('click', ()=>$('claim-detail-modal').classList.remove('show'));
