@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.70
-  อัปเดตล่าสุด   : 15 ธันวาคม 2569 11:55 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.71
+  อัปเดตล่าสุด   : 15 ธันวาคม 2569 12:05 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.70</title>
+<title>F1 Service — v12.71</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2815,8 +2815,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.70";
-const APP_UPDATED_AT = "15 ธันวาคม 2569 11:55 น. เวลาไทย";
+const APP_VERSION = "12.71";
+const APP_UPDATED_AT = "15 ธันวาคม 2569 12:05 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -24160,7 +24160,13 @@ async function rpEditSave(){
 // v12.14 — ปุ่ม "⛶ ขยาย" ให้ทุกตารางข้อมูล (≥4 คอลัมน์) · เต็มจอแล้วมีปุ่ม "🗗 ย่อ" ขวาบนเสมอ · ตารางที่ render ใหม่จะได้ปุ่มเองอัตโนมัติ
 (function(){
   const SKIP = '.modal,.modal-overlay,#manual-modal,#view-manual,.fullscreen-panel,.f1-tfs-on';
-  let openC = null, topEl = null;
+  let openC = null, topEl = null, openKey = '', lastScroll = 0;
+  // v12.71 — กุญแจระบุตาราง: ใช้จำว่าตารางไหนขยายอยู่ เมื่อแอปวาดตารางใหม่ (บันทึก/แก้ไข) จะขยายตารางใหม่ต่อให้เอง ไม่เด้งกลับหน้าที่ไม่ขยาย
+  function keyOf(c){
+    const t = c.querySelector('table'); if(!t) return '';
+    const idEl = c.closest('[id]'); const first = t.querySelector('tr');
+    return (idEl?idEl.id:'')+'|'+(t.id||'')+'|'+(first?first.children.length:0)+'|'+((t.querySelector('th')||{}).textContent||'').trim();
+  }
   function titleFor(bar){
     const pb = bar.closest('.panel-block,.card,section') || document;
     const h = pb.querySelector('h2,h3'); return (h && h.textContent.trim()) || 'ตาราง';
@@ -24173,7 +24179,8 @@ async function rpEditSave(){
   }
   function openFs(c, title){
     if(openC) closeFs();
-    openC = c; c.classList.add('f1-tfs-on');
+    openC = c; openKey = keyOf(c); lastScroll = 0; c.classList.add('f1-tfs-on');
+    c.addEventListener('scroll', ()=>{ if(openC===c) lastScroll = c.scrollTop; }, {passive:true});
     topEl = document.createElement('div'); topEl.className = 'f1-tfs-top';
     topEl.innerHTML = '<b></b><button type="button" class="btn btn-ghost btn-sm btn-min">🗗 ย่อ</button>';
     topEl.querySelector('b').textContent = title;
@@ -24189,7 +24196,9 @@ async function rpEditSave(){
   function apply(){
     // เก็บกวาดปุ่มกำพร้า (กรอบตารางถูก render ใหม่ไปแล้ว)
     document.querySelectorAll('.f1-tfs-bar').forEach(b=>{ const n = b.nextElementSibling; if(!n || !n.hasAttribute('data-f1tfs')) b.remove(); });
-    if(openC && !document.body.contains(openC)) closeFs();
+    // v12.71 — กรอบที่ขยายอยู่ถูกวาดใหม่ (หายจากหน้า) → จำกุญแจไว้ แล้วขยายกรอบใหม่ของตารางเดิมต่อหลังจัดการตารางทั้งหมดเสร็จ
+    let reopenKey = '', reopenScroll = 0;
+    if(openC && !document.body.contains(openC)){ reopenKey = openKey; reopenScroll = lastScroll; closeFs(); }
     document.querySelectorAll('table').forEach(t=>{
       try{
         if(t.closest(SKIP)) return;
@@ -24206,6 +24215,13 @@ async function rpEditSave(){
         bar.querySelector('button').addEventListener('click', ()=> openFs(c, titleFor(bar)));
       }catch(e){}
     });
+    if(reopenKey && !openC){
+      try{
+        const cands = [...document.querySelectorAll('[data-f1tfs]')].filter(x=>!x.closest(SKIP) && keyOf(x)===reopenKey);
+        const nc = cands[0];
+        if(nc){ const b = nc.previousElementSibling; openFs(nc, titleFor(b && b.classList.contains('f1-tfs-bar') ? b : nc)); try{ nc.scrollTop = reopenScroll; lastScroll = reopenScroll; }catch(e){} }
+      }catch(e){}
+    }
   }
   let tm = null; const run = ()=>{ clearTimeout(tm); tm = setTimeout(apply, 250); };
   try{ new MutationObserver(run).observe(document.body, {childList:true, subtree:true}); }catch(e){}
