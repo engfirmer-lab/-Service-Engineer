@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.69
-  อัปเดตล่าสุด   : 15 ธันวาคม 2569 11:40 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.70
+  อัปเดตล่าสุด   : 15 ธันวาคม 2569 11:55 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.69</title>
+<title>F1 Service — v12.70</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2815,8 +2815,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.69";
-const APP_UPDATED_AT = "15 ธันวาคม 2569 11:40 น. เวลาไทย";
+const APP_VERSION = "12.70";
+const APP_UPDATED_AT = "15 ธันวาคม 2569 11:55 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -14706,52 +14706,54 @@ function openClaimDetail(id){
       claimDateFieldsOf(c).forEach(f=>{ const v = ($(f.id).value||'').trim(); if(f.key==='closeDate'){ o.closeDate = v; o.claimDate = ''; } else o[f.key] = v; });
       return o;
     };
+    // v12.70 — เปลี่ยนสถานะ = แก้ในฟอร์มเท่านั้น ยังไม่บันทึก · ปุ่ม "บันทึกข้อมูลเคลม" บันทึกทั้งสถานะ + Service Order + วันที่ + หมายเหตุครั้งเดียว · ไม่ทำรูปสรุปใหม่ (รูปสรุปไม่มีสถานะ)
     $('claim-detail-save-all').addEventListener('click', async ()=>{
       const upd = claimFormCollect();
-      const svoChanged = upd.serviceOrderNo !== (c.serviceOrderNo||'');
-      let statusChanged = false;
-      // กรอกเลข Service Order ครั้งแรกตอนยังอยู่สถานะ "รอเคลม" → ขยับเป็น Draft (ยังไม่ได้ Submit) — Sup เปลี่ยนเป็น "รออะไหล่" เองเมื่อส่งแล้ว
-      if(upd.serviceOrderNo && c.status==='pending'){ upd.status = 'draft'; statusChanged = true; }
-      try{
-        await fsUpdateClaim(c.id, upd); Object.assign(c, upd);
-        if(svoChanged || statusChanged) fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่ามีความคืบหน้า
-        renderClaimsView(); showToast('✓ บันทึกข้อมูลเคลมแล้ว'); openClaimDetail(c.id);
-      }catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
-    });
-    $('claim-detail-status').addEventListener('change', async ()=>{
       const newStatus = $('claim-detail-status').value;
       const prevStatus = c.status;
-      const upd = Object.assign({ status:newStatus }, claimFormCollect()); // รวมข้อมูลที่กรอกค้างในฟอร์มไว้ด้วย (ไม่ต้องกดบันทึกก่อน)
-      // v12.62 — "เสร็จสิ้น" ต้องกรอกวันที่ครบก่อน (เคลม: ครบ 5 ช่อง · แจ้งปัญหา: วันที่จบเคส) และ "ไม่ย้ายลงชีตเอง" — ต้องกดปุ่ม "ย้ายไป Google Sheet" แยกต่างหาก
-      if(newStatus==='received'){
+      upd.status = newStatus;
+      const svoChanged = upd.serviceOrderNo !== (c.serviceOrderNo||'');
+      // กรอกเลข Service Order ครั้งแรกตอนยังอยู่สถานะ "รอเคลม" → ขยับเป็น Draft (ยังไม่ได้ Submit) — Sup เปลี่ยนเป็น "รออะไหล่" เองเมื่อส่งแล้ว
+      if(upd.serviceOrderNo && newStatus==='pending' && prevStatus==='pending'){ upd.status = 'draft'; }
+      // "เสร็จสิ้น" ต้องกรอกวันที่ครบก่อน (เคลม: ครบทุกช่อง · แจ้งปัญหา: วันที่จบเคส) และไม่ย้ายลงชีตเอง — ต้องกดปุ่ม "ย้ายไป Google Sheet"
+      if(upd.status==='received'){
         const miss = claimMissingDates(Object.assign({}, c, upd));
         if(miss.length){
-          showToast('⚠ เลือก "เสร็จสิ้น" ไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', '));
-          $('claim-detail-status').value = prevStatus;
+          showToast('⚠ บันทึกเป็น "เสร็จสิ้น" ไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', '));
           const f = claimDateFieldsOf(c).find(x=>!($(x.id).value||'').trim()); const el = f && $(f.id);
           if(el){ el.scrollIntoView({block:'center'}); el.style.borderColor='var(--red)'; }
           return;
         }
       }
+      const statusChanged = upd.status !== prevStatus;
+      // ถูกปฏิเสธ: ค้างในแอปต่อ (ไม่ย้ายลงชีต) ถามเหตุผล/ความคืบหน้าการคุยกับผู้ผลิต (ไม่บังคับ — กด Cancel = ยกเลิกการบันทึก)
+      if(statusChanged && upd.status==='rejected'){
+        const r = prompt('เหตุผลที่ถูกปฏิเสธ / ความคืบหน้าการคุยกับผู้ผลิต (ไม่บังคับ — รายการจะอยู่ในแอปต่อ ไม่ย้ายลง Sheet)');
+        if(r===null) return;
+        upd.closeReason = r.trim();
+      } else if(statusChanged && c.closeReason){ upd.closeReason = ''; }
       try{
-        // v12.10 — ถูกปฏิเสธ: ค้างในแอปต่อ (ไม่ย้ายลงชีต) ถามเหตุผล/ความคืบหน้าการคุยกับผู้ผลิต (ไม่บังคับ — กด Cancel = ไม่เปลี่ยนสถานะ)
-        if(newStatus==='rejected'){
-          const r = prompt('เหตุผลที่ถูกปฏิเสธ / ความคืบหน้าการคุยกับผู้ผลิต (ไม่บังคับ — รายการจะอยู่ในแอปต่อ ไม่ย้ายลง Sheet)');
-          if(r===null){ $('claim-detail-status').value = prevStatus; return; }
-          upd.closeReason = r.trim();
-        } else if(c.closeReason){ upd.closeReason = ''; }
         await fsUpdateClaim(c.id, upd); Object.assign(c, upd);
-        fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่าสถานะเปลี่ยน
-        // อัปเดตรูปสรุปทุกครั้งที่สถานะเปลี่ยน (ลบเก่า → ถ่ายใหม่ → อัปโหลด) — ⚠ +1 Firestore write
-        // v12.69 — ขึ้น loading ตลอดช่วงอัปเดตรูปสรุป (ช้าหลายวินาที) และเปิดหน้ารายละเอียดซ้ำเฉพาะตอนที่หน้านั้นยังเปิดอยู่ (เดิมเด้งขึ้นมาใหม่แม้ผู้ใช้ปิดไปแล้ว)
-        showLoadingOverlay('กำลังอัปเดตสถานะและรูปสรุป...');
-        try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปหลังเปลี่ยนสถานะไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
-        finally{ hideLoadingOverlay(); }
+        if(svoChanged || statusChanged) fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่ามีความคืบหน้า
         renderClaimsView();
-        showToast(newStatus==='received' ? '✓ เสร็จสิ้นแล้ว — กดปุ่ม "ย้ายไป Google Sheet" เมื่อพร้อม' : '✓ อัปเดตสถานะแล้ว');
+        showToast(statusChanged && upd.status==='received' ? '✓ บันทึกแล้ว เสร็จสิ้น — กดปุ่ม "ย้ายไป Google Sheet" เมื่อพร้อม' : '✓ บันทึกข้อมูลเคลมแล้ว');
         const _dm = $('claim-detail-modal'); if(_dm && _dm.classList.contains('show')) openClaimDetail(c.id);
+      }catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
+    });
+    $('claim-detail-status').addEventListener('change', ()=>{
+      // เตือนทันทีถ้าเลือก "เสร็จสิ้น" แต่วันที่ยังไม่ครบ (ยังไม่บันทึกอะไร) — คืนค่าเดิมให้
+      const sel = $('claim-detail-status');
+      if(sel.value==='received'){
+        const miss = claimMissingDates(Object.assign({}, c, claimFormCollect()));
+        if(miss.length){
+          showToast('⚠ เลือก "เสร็จสิ้น" ไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', '));
+          sel.value = c.status;
+          const f = claimDateFieldsOf(c).find(x=>!($(x.id).value||'').trim()); const el = f && $(f.id);
+          if(el){ el.scrollIntoView({block:'center'}); el.style.borderColor='var(--red)'; }
+          return;
+        }
       }
-      catch(e){ showToast('⚠ อัปเดตไม่สำเร็จ: '+e.message); $('claim-detail-status').value = prevStatus; }
+      showToast('เปลี่ยนสถานะในฟอร์มแล้ว — กด "บันทึกข้อมูลเคลม" เพื่อบันทึก');
     });
     $('claim-detail-edit-btn').addEventListener('click', ()=>{ navOpenFrom('claim-detail-modal','claim-modal',()=>navReopenClaim(c),()=>openClaimModal(c)); });
     $('claim-detail-delete-btn').addEventListener('click', async ()=>{
