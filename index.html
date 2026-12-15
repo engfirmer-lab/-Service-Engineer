@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.66
-  อัปเดตล่าสุด   : 15 ธันวาคม 2569 11:10 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.67
+  อัปเดตล่าสุด   : 15 ธันวาคม 2569 11:15 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.66</title>
+<title>F1 Service — v12.67</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2815,8 +2815,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.66";
-const APP_UPDATED_AT = "15 ธันวาคม 2569 11:10 น. เวลาไทย";
+const APP_VERSION = "12.67";
+const APP_UPDATED_AT = "15 ธันวาคม 2569 11:15 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -14460,7 +14460,7 @@ const CLAIMS_COLUMNS = [
   { key:'partCount', label:'จำนวน', getValue:c=>(c.parts&&c.parts.length?groupClaimParts(c.parts).map(g=>claimGroupQtyText(g)):['-']) },
   { key:'openDate', label:'วันที่เปิดเคส', getValue:c=>dateTh(c.openDate)||'-' }, // v12.19 — Sup กรอกเอง
   { key:'serviceOrderNo', label:'Service Order', getValue:c=>c.serviceOrderNo||'-' },
-  { key:'closeDate', label:'วันที่จบเคส', getValue:c=>dateTh(closeDateOf(c))||'-' }, // v12.07 — วันที่ Sup กรอกตอนจบเคส (เอาวันที่แก้ไขออกจากตารางแล้ว)
+  { key:'closeDate', label:'วันที่รับอะไหล่', getValue:c=>dateTh(closeDateOf(c))||'-' }, // v12.07 — วันที่ Sup กรอกตอนจบเคส (เอาวันที่แก้ไขออกจากตารางแล้ว)
   { key:'note', label:'หมายเหตุ', getValue:c=>c.note||'-' }, // v12.26
 ];
 let claimsColumnFilters = {}; // { columnKey: Set<string> } — คีย์ไม่มี/ไม่มีอยู่ = ไม่กรองคอลัมน์นั้น (แสดงทุกค่า)
