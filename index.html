@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.60
-  อัปเดตล่าสุด   : 13 ธันวาคม 2569 20:15 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.62
+  อัปเดตล่าสุด   : 15 ธันวาคม 2569 09:45 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.60</title>
+<title>F1 Service — v12.62</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1631,6 +1631,7 @@ setTimeout(function(){
               <option value="pending">รอเคลม</option>
               <option value="draft">Draft</option>
               <option value="claimed">รออะไหล่</option>
+              <option value="partsReceived">รับอะไหล่แล้ว</option>
               <option value="received">เสร็จสิ้น</option>
               <option value="rejected">ถูกปฏิเสธ</option>
             </select>
@@ -2344,7 +2345,7 @@ setTimeout(function(){
         <div class="filters-row" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
           <div class="field-wrap"><label>Sup เจ้าของ</label><select id="mgr-claims-f-sup"><option value="">ทุก Sup</option></select></div>
           <div class="field-wrap"><label>ประเภท</label><select id="mgr-claims-f-type"><option value="">ทั้งหมด</option><option value="claim">🔧 เคลมอะไหล่</option><option value="report">⚠️ แจ้งปัญหา</option></select></div>
-          <div class="field-wrap"><label>สถานะ</label><select id="mgr-claims-f-status"><option value="">ทั้งหมด</option><option value="pending">รอเคลม</option><option value="draft">Draft</option><option value="claimed">รออะไหล่</option><option value="received">เสร็จสิ้น</option><option value="rejected">ถูกปฏิเสธ</option><option value="cancelled">ยกเลิก</option></select></div>
+          <div class="field-wrap"><label>สถานะ</label><select id="mgr-claims-f-status"><option value="">ทั้งหมด</option><option value="pending">รอเคลม</option><option value="draft">Draft</option><option value="claimed">รออะไหล่</option><option value="partsReceived">รับอะไหล่แล้ว</option><option value="received">เสร็จสิ้น</option><option value="rejected">ถูกปฏิเสธ</option><option value="cancelled">ยกเลิก</option></select></div>
           <div class="field-wrap"><label>ค้นหา</label><input type="text" id="mgr-claims-f-search" placeholder="สถานที่, รุ่น, S/N, Part number..."></div>
         </div>
         <div id="mgr-claims-all-list"></div>
@@ -2811,8 +2812,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.60";
-const APP_UPDATED_AT = "13 ธันวาคม 2569 20:15 น. เวลาไทย";
+const APP_VERSION = "12.62";
+const APP_UPDATED_AT = "15 ธันวาคม 2569 09:45 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -3055,7 +3056,7 @@ async function f1IdbSet(k, v){ try{ const h = await f1Idb(); await new Promise(r
    (certificates · engineerResponsibility · userProfiles) — ใช้เอกสารเลขเวอร์ชันกลาง meta/dataVersions (อ่านครั้งเดียว ~1 read ต่อ 60 วินาที)
    ทุกคำสั่งเขียน/ลบของคอลเลกชันเหล่านี้ในแอป (ผ่านตัวครอบ sdk.setDoc/updateDoc/addDoc/deleteDoc/writeBatch) จะอัปเดตเลขเวอร์ชันให้เอง
    เลขตรงกับสำเนาในเครื่อง = ไม่อ่านเลย · อ่านเลขเวอร์ชันไม่ได้ (ยังไม่ได้เพิ่ม rules) หรือสำเนาเก่าเกิน 6 ชั่วโมง = อ่านทั้งชุดเหมือนเดิม */
-const F1V = { watch:{ certificates:1, engineerResponsibility:1, userProfiles:1 }, mem:null, memAt:0, pend:{}, timer:null, rawSet:null, TTL:6*3600*1000 };
+const F1V = { watch:{ certificates:1, engineerResponsibility:1, userProfiles:1 }, mem:null, memAt:0, pend:{}, timer:null, rawSet:null, TTL:24*3600*1000 }; // v12.62 — 6→24 ชม. (แคชผูกเลขเวอร์ชันอยู่แล้ว: มีการแก้ไขเมื่อไรก็อ่านใหม่)
 function f1VerKey(col){ return 'list:' + col + ':' + String(myUserEmail||'').toLowerCase(); }
 async function f1VerGet(sdk, force){
   if(!force && F1V.mem && Date.now() - F1V.memAt < 60000) return F1V.mem;
@@ -3125,7 +3126,7 @@ async function f1CachedList(col, fetchFn){
   if(v) f1IdbSet(f1VerKey(col), { v, at:Date.now(), items: clone(items) });
   return items;
 }
-const DOCS_CACHE_TTL = 12*3600*1000;
+const DOCS_CACHE_TTL = 24*3600*1000; // v12.62 — 12→24 ชม. (ผูกเลขเวอร์ชัน meta/docsVersion อยู่แล้ว)
 // v11.65 — ลดการอ่าน: คนที่ไม่ใช่ Editor (Engineer ฯลฯ) ไม่โหลดรายการเอกสารทั้งชุดตอนเปิดแอพ · โหลดเมื่อเลือกดูเอกสารจริงเท่านั้น (Editor โหลดตอนเปิดแอพเหมือนเดิม)
 let _docsLoaded = true, _docsLoading = null;
 function ensureDocsLoaded(){
@@ -5097,9 +5098,9 @@ function buildClaimSheetRows(c, summaryImageUrl){
       c.serviceOrderNo||'',              // Service Order
       p.countQty ? String(p.countQty)+(p.countUnit?' '+p.countUnit:'') : '',  // Counter Test (จาก part แรก)
       c.loanSlipNo||'',                  // เลขใบยืม
-      '',                                // ช่างส่งคืน (Sup กรอกเอง)
-      '',                                // ได้รับจากผู้ผลิต (Sup กรอกเอง)
-      '',                                // ส่งคืนผู้ผลิต (Sup กรอกเอง)
+      (isoToDDMMYYYY(c.techReturnDate)||'') ? `'${isoToDDMMYYYY(c.techReturnDate)}` : '',      // ช่างส่งคืน (v12.62 — Sup กรอกในแอป)
+      (isoToDDMMYYYY(c.mfrReceivedDate)||'') ? `'${isoToDDMMYYYY(c.mfrReceivedDate)}` : '',    // ได้รับจากผู้ผลิต (v12.62)
+      (isoToDDMMYYYY(c.mfrReturnDate)||'') ? `'${isoToDDMMYYYY(c.mfrReturnDate)}` : '',        // ส่งคืนผู้ผลิต (v12.62)
       safeHttpUrl(summaryImageUrl) ? `=HYPERLINK("${safeHttpUrl(summaryImageUrl).replace(/"/g,'%22')}";"รูปสรุป")` : '',   // รูปสรุปบันทึกเคลม (ใช้ ; สำหรับ Sheets ภาษาไทย)
       safeHttpUrl(c.driveFolderUrl) ? `=HYPERLINK("${safeHttpUrl(c.driveFolderUrl).replace(/"/g,'%22')}";"ไฟล์แนบ")` : '',  // ลิงก์โฟลเดอร์ไฟล์แนบใน Drive (ใช้ ; สำหรับ Sheets ภาษาไทย)
       claimCloseStatusText(c),           // สถานะจบเคส (v12.03)
@@ -5140,7 +5141,8 @@ function claimsSheetTabLink(spreadsheetId, gid){
 // ย้ายเคลม 1 รายการไป Google Sheet (แท็บของผู้ดูแล Product ที่เคลมนี้สังกัดอยู่) แล้วลบออกจาก Firestore — ใช้ทั้งตอนเปลี่ยนสถานะเป็นสถานะจบเคส และตอนกดปุ่ม "ลองย้ายอีกครั้ง"
 async function archiveClaimToSheetAndDelete(c){
   // v12.05 — กันทุกทางเข้า (รวมปุ่ม "ย้ายไป Sheet เดี๋ยวนี้" ของเคสค้าง): เคลมต้องมี "วันที่เคลม" ที่ Sup กรอกก่อนย้ายลงชีต
-  if(!closeDateOf(c)) throw new Error('ยังไม่ได้กรอก "วันที่ได้รับอะไหล่/จบเคส" — กรอกในหน้ารายละเอียดเคลมแล้วบันทึกก่อน');
+  { const _miss = claimMissingDates(c); if(_miss.length) throw new Error('ยังไม่ได้กรอกวันที่: '+_miss.join(', ')+' — กรอกในหน้ารายละเอียดเคลมแล้วกด "บันทึกข้อมูลเคลม"'); } // v12.62 — เคลมต้องกรอกวันที่ครบก่อนย้ายลงชีต
+  // (เดิม) if(!closeDateOf(c)) throw new Error('ยังไม่ได้กรอก "วันที่ได้รับอะไหล่/จบเคส" — กรอกในหน้ารายละเอียดเคลมแล้วบันทึกก่อน');
   showLoadingOverlay('กำลังบันทึกลง Google Sheet...');
   try{
     // 1) ใช้รูปสรุปที่ถ่ายไว้แล้ว (จาก updateSummaryImageForClaim ตอนเปลี่ยนสถานะ)
@@ -12517,6 +12519,7 @@ const CLAIM_STATUS = [
   {key:'pending', label:'รอเคลม', color:'var(--amber)'},
   {key:'draft', label:'Draft', color:'#8b5cf6'}, // v12.03 — ได้เลข Service Order แล้ว แต่ยังไม่ได้กด Submit ส่งให้ผู้ผลิต/ต่างประเทศ
   {key:'claimed', label:'รออะไหล่', color:'var(--blue)'},
+  {key:'partsReceived', label:'รับอะไหล่แล้ว', color:'#14b8a6'}, // v12.62 — ได้รับอะไหล่จากผู้ผลิตแล้ว (ก่อนกรอกวันที่ให้ครบแล้วเสร็จสิ้น)
   {key:'received', label:'เสร็จสิ้น', color:'var(--green)'},
   {key:'rejected', label:'ถูกปฏิเสธ', color:'var(--red)'},
   {key:'cancelled', label:'ยกเลิก', color:'var(--text-faint)'},
@@ -12525,6 +12528,23 @@ function claimStatusInfo(key){ return CLAIM_STATUS.find(s=>s.key===key) || CLAIM
 // สถานะ "จบเคส" — พอเปลี่ยนเป็นสถานะเหล่านี้ ระบบจะย้ายข้อมูลไปบันทึกใน Google Sheet แล้วลบออกจาก Firestore (กันข้อมูลค้างเปลือง Storage)
 // v12.10 — จบเคส (ย้ายลง Sheet) เฉพาะ "เสร็จสิ้น" — "ถูกปฏิเสธ" ค้างในแอปได้ (ต้องคุยกับ Mindray ก่อน อาจลบทิ้ง) / "ยกเลิก" ไม่มีให้เลือกแล้ว ใช้ปุ่ม "ลบ" แทน (cancelled เก็บไว้เฉพาะรายการเก่าที่ค้าง)
 const CLAIM_TERMINAL_STATUSES = ['received','cancelled'];
+// v12.62 — วันที่ที่ Sup กรอกในหน้ารายละเอียดเคลม (เคลม: 5 ช่อง · แจ้งปัญหา: เปิดเคส + จบเคส) — ต้องครบก่อน "เสร็จสิ้น" และก่อนย้ายไป Google Sheet
+function claimDateFieldsOf(c){
+  const f = [ {key:'openDate', id:'claim-detail-opendate', label:'วันที่ทำเคลม/เปิดเคส'} ];
+  if(!c || c.type!=='report'){
+    f.push({key:'techReturnDate', id:'claim-detail-techret', label:'วันที่ช่างส่งคืน'});
+    f.push({key:'mfrReturnDate', id:'claim-detail-mfrret', label:'วันที่ส่งคืนผู้ผลิต'});
+    f.push({key:'mfrReceivedDate', id:'claim-detail-mfrrecv', label:'วันที่ได้รับจากผู้ผลิต'});
+  }
+  f.push({key:'closeDate', id:'claim-detail-claimdate', label:'วันที่ได้รับอะไหล่/จบเคส'});
+  return f;
+}
+function claimDateValue(c, f){ return !c ? '' : (f.key==='closeDate' ? closeDateOf(c) : (c[f.key]||'')); }
+// ชื่อวันที่ที่ยังไม่กรอก — เคลม: ต้องครบทุกช่อง · แจ้งปัญหา: ต้องมีเฉพาะวันที่จบเคส (เหมือนเดิม)
+function claimMissingDates(c){
+  const isReport = !!(c && c.type==='report');
+  return claimDateFieldsOf(c).filter(f=>(!isReport || f.key==='closeDate') && !claimDateValue(c,f)).map(f=>f.label);
+}
 
 // 5 หมวดไฟล์แนบเฉพาะทาง — แต่ละหมวดแนบได้หลายไฟล์ในตัวเอง หมวดบังคับ (alarmError) — swVersion/jobSheet ไม่บังคับตั้งแต่ v11.57 ที่เหลือไม่บังคับ
 const CLAIM_ATTACHMENT_GROUPS = [
@@ -14311,13 +14331,14 @@ function renderClaimsDashboard(){
         <div class="value green" id="sheet-done-count-val">${cachedCount !== undefined ? cachedCount : '...'}</div>
         <div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">จาก Google Sheet</div>
       </div>`
-    : `<div class="stat-card cd-c3"><div class="label">เสร็จสิ้น (ในแอป)</div><div class="value green">${count('received')}</div></div>`;
+    : `<div class="stat-card cd-c3"><div class="label">เสร็จสิ้น (รอย้ายไป Sheet)</div><div class="value green">${count('received')}</div></div>`;
   $('claims-dashboard').innerHTML = `
     <div style="grid-column:1/-1;font-size:12.5px;font-weight:700;color:var(--text-faint);margin:2px 0 2px;">🔧 เคลมอะไหล่</div>
     <div class="stat-card cd-c3"><div class="label">รอเคลม</div><div class="value amber">${count('pending')}</div></div>
     <div class="stat-card cd-c3"><div class="label">Draft</div><div class="value" style="color:#8b5cf6;">${count('draft')}</div></div>
     <div class="stat-card cd-c3"><div class="label">ถูกปฏิเสธ</div><div class="value" style="color:var(--red);">${count('rejected')}</div><div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">ยังค้างในแอป</div></div>
     <div class="stat-card cd-c3"><div class="label">รออะไหล่</div><div class="value" style="color:var(--blue);">${count('claimed')}</div></div>
+    <div class="stat-card cd-c3"><div class="label">รับอะไหล่แล้ว</div><div class="value" style="color:#14b8a6;">${count('partsReceived')}</div></div>
     ${doneCell}
     <div style="grid-column:1/-1;font-size:12.5px;font-weight:700;color:var(--text-faint);margin:10px 0 2px;">📋 แจ้งปัญหา</div>
     <div class="stat-card cd-c3"><div class="label">ยังค้างอยู่ (ในแอป)</div><div class="value amber">${reports.length}</div><div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">แก้ไขแล้ว ${reportFixedCount} / ยังไม่แก้ไข ${reportUnfixedCount}</div></div>
@@ -14547,7 +14568,7 @@ function renderClaimsView(){
     const symptomShort = escapeHtml(symptomFull||'-');
     return `<tr data-claimrow="${c.id}">
       <td style="white-space:nowrap;">${claimTypeBadge(c)}</td>
-      <td style="white-space:nowrap;"><span style="font-size:11px;font-weight:600;color:${st.color};border:1px solid ${st.color};padding:1px 6px;border-radius:999px;white-space:nowrap;">${st.label}</span></td>
+      <td style="white-space:nowrap;"><span style="font-size:11px;font-weight:600;color:${st.color};border:1px solid ${st.color};padding:1px 6px;border-radius:999px;white-space:nowrap;">${st.label}${c.status==='received'?' · รอย้ายไป Sheet':''}</span></td>
       <td class="frac" style="white-space:nowrap;">${c.createdAt?new Date(c.createdAt).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'}):'-'}</td>
       <td class="frac" style="white-space:nowrap;">${escapeHtml(dateTh(c.problemDate)||'-')}</td>
       <td style="white-space:nowrap;" title="${escapeHtml(c.claimant||'')}">${escapeHtml(claimantShort(c))}</td>
@@ -14627,20 +14648,23 @@ function openClaimDetail(id){
     <div class="meta-item"><div class="k">เลข Job Factorium</div><div class="v">${escapeHtml(c.jobFactorium||'-')}</div></div>
     ${c.type!=='report' ? `<div class="meta-item"><div class="k">เลขที่ใบยืม</div><div class="v">${escapeHtml(c.loanSlipNo||'-')}</div></div>` : ''}
     <div style="margin:10px 0;">${attGroupsHtml||'<p style="font-size:12px;color:var(--text-faint);">ไม่มีไฟล์แนบ</p>'}</div>
-    ${canManage ? `<div class="meta-item"><div class="k">เลข Service Order</div><div class="v"><div style="display:flex;gap:6px;"><input type="text" id="claim-detail-svo" value="${escapeHtml(c.serviceOrderNo||'')}" placeholder="ยังไม่มีเลข Service Order" style="${c.serviceOrderNo?'':'border-color:var(--amber);background:rgba(232,163,61,.08);'}flex:1;"><button class="btn btn-ghost btn-sm" id="claim-detail-svo-save">บันทึก</button></div></div></div>` : ''}
-    ${canManage ? `<div class="meta-item"><div class="k">วันที่ทำเคลม/เปิดเคส (Sup กรอกเอง)</div><div class="v"><div style="display:flex;gap:6px;"><input type="date" id="claim-detail-opendate" value="${escapeHtml(c.openDate||'')}" style="flex:1;"><button class="btn btn-ghost btn-sm" id="claim-detail-opendate-save">บันทึก</button></div></div></div>` : (c.openDate ? `<div class="meta-item"><div class="k">วันที่ทำเคลม/เปิดเคส</div><div class="v">${escapeHtml(dateTh(c.openDate))}</div></div>` : '')}
-    ${true ? (canManage ? `<div class="meta-item"><div class="k">วันที่ได้รับอะไหล่/จบเคส (Sup กรอกเอง)</div><div class="v"><div style="display:flex;gap:6px;"><input type="date" id="claim-detail-claimdate" value="${escapeHtml(closeDateOf(c))}" style="flex:1;"><button class="btn btn-ghost btn-sm" id="claim-detail-claimdate-save">บันทึก</button></div></div></div>` : (closeDateOf(c) ? `<div class="meta-item"><div class="k">วันที่ได้รับอะไหล่/จบเคส</div><div class="v">${escapeHtml(dateTh(closeDateOf(c)))}</div></div>` : '')) : ''}
-    <div class="meta-item"><div class="k">สถานะ</div><div class="v">
-      ${canManage ? `<select id="claim-detail-status"><option value="pending"${c.status==='pending'?' selected':''}>รอเคลม</option><option value="draft"${c.status==='draft'?' selected':''}>Draft</option><option value="claimed"${c.status==='claimed'?' selected':''}>รออะไหล่</option><option value="received"${c.status==='received'?' selected':''}>เสร็จสิ้น</option><option value="rejected"${c.status==='rejected'?' selected':''}>ถูกปฏิเสธ</option></select>`
-      : `<span style="color:${st.color};font-weight:600;">${st.label}</span>`}
-    </div></div>
-    ${canManage ? `<div class="meta-item"><div class="k">หมายเหตุ</div><div class="v"><div style="display:flex;gap:6px;align-items:flex-start;"><textarea id="claim-detail-note" rows="2" placeholder="หมายเหตุ (ถ้ามี)" style="flex:1;resize:vertical;">${escapeHtml(c.note||'')}</textarea><button class="btn btn-ghost btn-sm" id="claim-detail-note-save">บันทึก</button></div></div></div>` : (c.note ? `<div class="meta-item"><div class="k">หมายเหตุ</div><div class="v" style="white-space:pre-wrap;">${escapeHtml(c.note)}</div></div>` : '')}
+    ${canManage ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px;margin:10px 0 6px;">
+      <div class="meta-item" style="margin:0;"><div class="k">เลข Service Order</div><div class="v"><input type="text" id="claim-detail-svo" value="${escapeHtml(c.serviceOrderNo||'')}" placeholder="ยังไม่มีเลข Service Order" style="width:100%;${c.serviceOrderNo?'':'border-color:var(--amber);background:rgba(232,163,61,.08);'}"></div></div>
+      <div class="meta-item" style="margin:0;"><div class="k">สถานะ</div><div class="v"><select id="claim-detail-status" style="width:100%;"><option value="pending"${c.status==='pending'?' selected':''}>รอเคลม</option><option value="draft"${c.status==='draft'?' selected':''}>Draft</option><option value="claimed"${c.status==='claimed'?' selected':''}>รออะไหล่</option><option value="partsReceived"${c.status==='partsReceived'?' selected':''}>รับอะไหล่แล้ว</option><option value="received"${c.status==='received'?' selected':''}>เสร็จสิ้น</option><option value="rejected"${c.status==='rejected'?' selected':''}>ถูกปฏิเสธ</option></select></div></div>
+    </div>
+    <div style="font-size:12px;color:var(--text-faint);margin:10px 0 4px;">วันที่ (Sup กรอกเอง) — ${c.type==='report' ? 'ต้องกรอกวันที่จบเคสก่อนเสร็จสิ้น' : 'ต้องกรอกครบทุกช่องก่อนเสร็จสิ้นและย้ายไป Google Sheet'}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;">${claimDateFieldsOf(c).map((f,i)=>`<div class="meta-item" style="margin:0;"><div class="k">${i+1}. ${f.label}</div><div class="v"><input type="date" id="${f.id}" value="${escapeHtml(claimDateValue(c,f))}" style="width:100%;"></div></div>`).join('')}</div>
+    <div class="meta-item"><div class="k">หมายเหตุ</div><div class="v"><textarea id="claim-detail-note" rows="2" placeholder="หมายเหตุ (ถ้ามี)" style="width:100%;resize:vertical;">${escapeHtml(c.note||'')}</textarea></div></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button class="btn btn-primary btn-sm" id="claim-detail-save-all">บันทึกข้อมูลเคลม</button></div>`
+    : `${claimDateFieldsOf(c).filter(f=>claimDateValue(c,f)).map(f=>`<div class="meta-item"><div class="k">${f.label}</div><div class="v">${escapeHtml(dateTh(claimDateValue(c,f)))}</div></div>`).join('')}
+    <div class="meta-item"><div class="k">สถานะ</div><div class="v"><span style="color:${st.color};font-weight:600;">${st.label}</span></div></div>
+    ${c.note ? `<div class="meta-item"><div class="k">หมายเหตุ</div><div class="v" style="white-space:pre-wrap;">${escapeHtml(c.note)}</div></div>` : ''}`}
     <p style="font-size:11px;color:var(--text-faint);margin-top:8px;">โดย ${escapeHtml(c.submitterName||'')} · ${c.createdAt?new Date(c.createdAt).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}):''}</p>
     ${c.status==='rejected' && c.closeReason ? `<div class="meta-item"><div class="k">เหตุผลที่ถูกปฏิเสธ</div><div class="v">${escapeHtml(c.closeReason)}</div></div>` : ''}
-    ${canManage && CLAIM_TERMINAL_STATUSES.includes(c.status) ? `<p style="font-size:11px;color:var(--amber);margin-top:10px;">⚠ เคลมนี้อยู่สถานะจบเคสแล้วแต่ยังค้างอยู่ในแอพ (ครั้งก่อนย้ายไป Sheet ไม่สำเร็จ) — กดปุ่มด้านล่างเพื่อลองย้ายอีกครั้ง</p>` : ''}
+    ${canManage && CLAIM_TERMINAL_STATUSES.includes(c.status) ? `<p style="font-size:11.5px;color:var(--amber);margin-top:10px;">⚠ เคลมนี้ "เสร็จสิ้น" แล้วแต่ยังอยู่ในแอพ — ${claimMissingDates(c).length ? 'กรอกวันที่ให้ครบก่อน ('+escapeHtml(claimMissingDates(c).join(', '))+') แล้วจึงย้ายได้' : 'กดปุ่ม "ย้ายไป Google Sheet" เมื่อพร้อม (ปุ่มด้านล่าง)'}</p>` : ''}
     <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
       ${canManage && claimImageCount>0 ? `<button class="btn btn-ghost btn-sm" id="claim-detail-download-zip-btn">📦 ดาวน์โหลดรูปภาพทั้งหมด (.zip)</button>` : ''}
-      ${canManage && CLAIM_TERMINAL_STATUSES.includes(c.status) ? `<button class="btn btn-primary btn-sm" id="claim-detail-archive-btn">🗄️ ย้ายไป Sheet เดี๋ยวนี้</button>` : ''}
+      ${canManage && CLAIM_TERMINAL_STATUSES.includes(c.status) ? `<button class="btn btn-primary btn-sm" id="claim-detail-archive-btn">🗄️ ย้ายไป Google Sheet</button>` : ''}
       ${canManage ? `<button class="btn btn-ghost btn-sm" id="claim-detail-edit-btn">แก้ไข</button><button class="btn btn-ghost btn-sm" id="claim-detail-delete-btn" style="color:var(--red);border-color:var(--red);">ลบ</button>` : ''}
       ${canSelfEdit ? `<button class="btn btn-ghost btn-sm" id="claim-detail-selfedit-btn">✏️ แก้ไข/เพิ่มข้อมูลเคลมนี้</button>` : ''}
       ${canSelfEdit && c.status==='pending' ? `<button class="btn btn-sm" id="claim-detail-self-delete-btn" style="color:var(--red);border-color:var(--red);">🗑️ ลบรายการนี้</button>` : ''}
@@ -14662,80 +14686,40 @@ function openClaimDetail(id){
     });
   });
   if(canManage){
-    $('claim-detail-svo-save').addEventListener('click', async ()=>{
-      const svo = $('claim-detail-svo').value.trim();
-      const updates = { serviceOrderNo: svo };
-      // กรอกเลข Service Order ครั้งแรกตอนยังอยู่สถานะ "ยังไม่เคลม" ให้ขยับสถานะเป็น "รออะไหล่เคลม" ให้อัตโนมัติ — ไม่งั้นต้องมาคอยเปลี่ยนสถานะเองซ้ำอีกขั้น
-      // v12.03 — ได้เลข SVO แล้วขยับเป็น "Draft" (ยังไม่ได้ Submit) — Sup เปลี่ยนเป็น "รออะไหล่เคลม" เองเมื่อส่งแล้ว
-      if(svo && c.status==='pending') updates.status = 'draft';
+    // v12.62 — ฟอร์มเดียว ปุ่มบันทึกเดียว (เดิมแยกปุ่มบันทึกทีละช่อง)
+    const claimFormCollect = ()=>{
+      const o = { serviceOrderNo: ($('claim-detail-svo').value||'').trim(), note: ($('claim-detail-note').value||'').trim() };
+      claimDateFieldsOf(c).forEach(f=>{ const v = ($(f.id).value||'').trim(); if(f.key==='closeDate'){ o.closeDate = v; o.claimDate = ''; } else o[f.key] = v; });
+      return o;
+    };
+    $('claim-detail-save-all').addEventListener('click', async ()=>{
+      const upd = claimFormCollect();
+      const svoChanged = upd.serviceOrderNo !== (c.serviceOrderNo||'');
+      let statusChanged = false;
+      // กรอกเลข Service Order ครั้งแรกตอนยังอยู่สถานะ "รอเคลม" → ขยับเป็น Draft (ยังไม่ได้ Submit) — Sup เปลี่ยนเป็น "รออะไหล่" เองเมื่อส่งแล้ว
+      if(upd.serviceOrderNo && c.status==='pending'){ upd.status = 'draft'; statusChanged = true; }
       try{
-        await fsUpdateClaim(c.id, updates); Object.assign(c, updates);
-        fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่ามีความคืบหน้า (เลข SVO บันทึกแล้ว และ/หรือสถานะขยับ)
-        renderClaimsView(); showToast('✓ บันทึกเลข Service Order แล้ว'); openClaimDetail(c.id);
-      }
-      catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
+        await fsUpdateClaim(c.id, upd); Object.assign(c, upd);
+        if(svoChanged || statusChanged) fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่ามีความคืบหน้า
+        renderClaimsView(); showToast('✓ บันทึกข้อมูลเคลมแล้ว'); openClaimDetail(c.id);
+      }catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
     });
-    if($('claim-detail-opendate-save')){
-      $('claim-detail-opendate-save').addEventListener('click', async ()=>{
-        const od = ($('claim-detail-opendate').value||'').trim();
-        try{ await fsUpdateClaim(c.id, { openDate: od }); c.openDate = od; renderClaimsView(); showToast(od ? '✓ บันทึกวันที่ทำเคลม/เปิดเคสแล้ว' : '✓ ล้างวันที่ทำเคลม/เปิดเคสแล้ว'); }
-        catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
-      });
-    }
-    if($('claim-detail-claimdate-save')){
-      $('claim-detail-claimdate-save').addEventListener('click', async ()=>{
-        const cd = ($('claim-detail-claimdate').value||'').trim();
-        try{
-          await fsUpdateClaim(c.id, { closeDate: cd, claimDate: '' }); c.closeDate = cd; c.claimDate = '';
-          renderClaimsView(); showToast(cd ? '✓ บันทึกวันที่ได้รับอะไหล่/จบเคสแล้ว' : '✓ ล้างวันที่ได้รับอะไหล่/จบเคสแล้ว'); openClaimDetail(c.id);
-        }catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
-      });
-    }
-    if($('claim-detail-note-save')){
-      $('claim-detail-note-save').addEventListener('click', async ()=>{
-        const nt = ($('claim-detail-note').value||'').trim();
-        try{ await fsUpdateClaim(c.id, { note: nt }); c.note = nt; showToast(nt ? '✓ บันทึกหมายเหตุแล้ว' : '✓ ล้างหมายเหตุแล้ว'); }
-        catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
-      });
-    }
     $('claim-detail-status').addEventListener('change', async ()=>{
       const newStatus = $('claim-detail-status').value;
       const prevStatus = c.status;
-      if(CLAIM_TERMINAL_STATUSES.includes(newStatus)){
-        // v12.05 — บังคับกรอก "วันที่เคลม" ก่อนจบเคส/ย้ายลง Google Sheet (เฉพาะรายการเคลม) — ถ้าเลือกวันที่ในช่องไว้แต่ยังไม่กดบันทึก ให้บันทึกให้เลย
-        if(!closeDateOf(c)){
-          const _cdEl = $('claim-detail-claimdate'); const _cd = _cdEl ? (_cdEl.value||'').trim() : '';
-          if(!_cd){ showToast('⚠ กรุณากรอก "วันที่ได้รับอะไหล่/จบเคส" ก่อนจบเคส (ช่องใต้เลข Service Order)'); $('claim-detail-status').value = prevStatus; if(_cdEl){ _cdEl.scrollIntoView({block:'center'}); _cdEl.style.borderColor='var(--red)'; } return; }
-          try{ await fsUpdateClaim(c.id, { closeDate:_cd, claimDate:'' }); c.closeDate = _cd; c.claimDate = ''; }
-          catch(e){ showToast('⚠ บันทึกวันที่ได้รับอะไหล่/จบเคสไม่สำเร็จ: '+e.message); $('claim-detail-status').value = prevStatus; return; }
+      const upd = Object.assign({ status:newStatus }, claimFormCollect()); // รวมข้อมูลที่กรอกค้างในฟอร์มไว้ด้วย (ไม่ต้องกดบันทึกก่อน)
+      // v12.62 — "เสร็จสิ้น" ต้องกรอกวันที่ครบก่อน (เคลม: ครบ 5 ช่อง · แจ้งปัญหา: วันที่จบเคส) และ "ไม่ย้ายลงชีตเอง" — ต้องกดปุ่ม "ย้ายไป Google Sheet" แยกต่างหาก
+      if(newStatus==='received'){
+        const miss = claimMissingDates(Object.assign({}, c, upd));
+        if(miss.length){
+          showToast('⚠ เลือก "เสร็จสิ้น" ไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', '));
+          $('claim-detail-status').value = prevStatus;
+          const f = claimDateFieldsOf(c).find(x=>!($(x.id).value||'').trim()); const el = f && $(f.id);
+          if(el){ el.scrollIntoView({block:'center'}); el.style.borderColor='var(--red)'; }
+          return;
         }
-        // v12.03 — ถูกปฏิเสธ/ยกเลิก: ถามเหตุผล (ไม่บังคับ) เก็บลงชีตคู่กับสถานะ — กด Cancel = ไม่เปลี่ยนสถานะ
-        let closeReason = '';
-        if(newStatus==='rejected' || newStatus==='cancelled'){
-          const r = prompt(newStatus==='rejected' ? 'เหตุผลที่ถูกปฏิเสธ (ไม่บังคับ — จะบันทึกลง Google Sheet)' : 'เหตุผลที่ยกเลิก (ไม่บังคับ — จะบันทึกลง Google Sheet)');
-          if(r===null){ $('claim-detail-status').value = prevStatus; return; }
-          closeReason = r.trim();
-        }
-        if(!confirm('สถานะนี้เป็นสถานะจบเคส — ระบบจะบันทึกข้อมูลเคลมนี้ลง Google Sheet แล้วลบออกจากแอพเพื่อไม่ให้เปลืองพื้นที่ Firestore\nยืนยันหรือไม่?')){
-          $('claim-detail-status').value = prevStatus; return;
-        }
-        try{
-          await fsUpdateClaim(c.id, {status:newStatus, closeReason:closeReason}); c.status = newStatus; c.closeReason = closeReason;
-          await fsUpsertClaimNotice(c); // บันทึกแจ้งเตือนสถานะสุดท้ายไว้ก่อนย้าย/ลบเคลมหลัก กันแจ้งเตือนหายไปพร้อมกัน
-          // อัปเดตรูปสรุป (ลบเก่า → ถ่ายใหม่ → อัปโหลด) ก่อน archive — ⚠ +1 Firestore write
-          try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปก่อน archive ไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
-          await archiveClaimToSheetAndDelete(c);
-          $('claim-detail-modal').classList.remove('show'); renderClaimsView();
-          showToast('✓ อัปเดตสถานะ และย้ายเคลมนี้ไป Google Sheet แล้ว');
-        }catch(e){
-          // สถานะอัปเดตสำเร็จไปแล้ว แต่ย้าย Sheet ไม่สำเร็จ — ไม่ลบเคลมทิ้ง เก็บไว้ให้กดลองใหม่ได้ พร้อมโชว์สาเหตุจริงจาก Google API (ไม่ใช่แค่รหัส error)
-          showToast('⚠ อัปเดตสถานะสำเร็จ แต่ย้ายไป Sheet ไม่สำเร็จ: '+e.message);
-          renderClaimsView(); openClaimDetail(c.id);
-        }
-        return;
       }
       try{
-        const upd = { status:newStatus };
         // v12.10 — ถูกปฏิเสธ: ค้างในแอปต่อ (ไม่ย้ายลงชีต) ถามเหตุผล/ความคืบหน้าการคุยกับผู้ผลิต (ไม่บังคับ — กด Cancel = ไม่เปลี่ยนสถานะ)
         if(newStatus==='rejected'){
           const r = prompt('เหตุผลที่ถูกปฏิเสธ / ความคืบหน้าการคุยกับผู้ผลิต (ไม่บังคับ — รายการจะอยู่ในแอปต่อ ไม่ย้ายลง Sheet)');
@@ -14746,9 +14730,11 @@ function openClaimDetail(id){
         fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่าสถานะเปลี่ยน
         // อัปเดตรูปสรุปทุกครั้งที่สถานะเปลี่ยน (ลบเก่า → ถ่ายใหม่ → อัปโหลด) — ⚠ +1 Firestore write
         try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปหลังเปลี่ยนสถานะไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
-        renderClaimsView(); showToast('✓ อัปเดตสถานะแล้ว');
+        renderClaimsView();
+        showToast(newStatus==='received' ? '✓ เสร็จสิ้นแล้ว — กดปุ่ม "ย้ายไป Google Sheet" เมื่อพร้อม' : '✓ อัปเดตสถานะแล้ว');
+        openClaimDetail(c.id);
       }
-      catch(e){ showToast('⚠ อัปเดตไม่สำเร็จ: '+e.message); }
+      catch(e){ showToast('⚠ อัปเดตไม่สำเร็จ: '+e.message); $('claim-detail-status').value = prevStatus; }
     });
     $('claim-detail-edit-btn').addEventListener('click', ()=>{ navOpenFrom('claim-detail-modal','claim-modal',()=>navReopenClaim(c),()=>openClaimModal(c)); });
     $('claim-detail-delete-btn').addEventListener('click', async ()=>{
@@ -14768,12 +14754,20 @@ function openClaimDetail(id){
     });
     if($('claim-detail-archive-btn')){
       $('claim-detail-archive-btn').addEventListener('click', async ()=>{
+        // v12.62 — ปุ่มย้ายแยกต่างหาก: ย้ายได้เฉพาะ "เสร็จสิ้น" + กรอกวันที่ครบแล้วเท่านั้น (ตรวจซ้ำที่นี่และใน archiveClaimToSheetAndDelete)
+        if(c.status!=='received' && c.status!=='cancelled'){ showToast('⚠ ย้ายได้เฉพาะเคลมที่สถานะ "เสร็จสิ้น"'); return; }
+        const miss = claimMissingDates(c);
+        if(miss.length){ showToast('⚠ ย้ายไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', ')+' (กรอกแล้วกด "บันทึกข้อมูลเคลม")'); return; }
+        if(!confirm('ย้ายเคลมนี้ไป Google Sheet?\n\nระบบจะบันทึกข้อมูลลงชีตของผู้ดูแล Product แล้วลบรายการนี้ออกจากแอพ (ย้อนกลับไม่ได้)')) return;
         try{
+          await fsUpsertClaimNotice(c); // บันทึกแจ้งเตือนสถานะสุดท้ายไว้ก่อนย้าย/ลบเคลมหลัก กันแจ้งเตือนหาย
+          try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปก่อน archive ไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
           await archiveClaimToSheetAndDelete(c);
           $('claim-detail-modal').classList.remove('show'); renderClaimsView();
           showToast('✓ ย้ายเคลมนี้ไป Google Sheet แล้ว');
         }catch(e){
           showToast('⚠ ย้ายไป Sheet ไม่สำเร็จ: '+e.message);
+          renderClaimsView(); openClaimDetail(c.id);
         }
       });
     }
@@ -22765,23 +22759,24 @@ async function dxRenderClaims(force){
   if(force){ try{ if(LIVE.on.claims) await liveVerify(); else await refreshClaimsRealtime(); }catch(e){} } // รีเฟรช = ตรวจจำนวนกับเซิร์ฟเวอร์ (โหมดสด) หรืออ่านใหม่ (โหมดสำรอง)
   const all = DATA.claims||[];
   const claims = all.filter(c=>(c.type||'claim')==='claim'), reports = all.filter(c=>c.type==='report');
-  const open = claims.filter(c=>c.status==='pending'||c.status==='draft'||c.status==='claimed');
+  const open = claims.filter(c=>c.status==='pending'||c.status==='draft'||c.status==='claimed'||c.status==='partsReceived');
   const repOpen = reports.filter(r=>!r.fixDate).length;
-  const nPend = open.filter(c=>c.status==='pending').length, nDraft = open.filter(c=>c.status==='draft').length, nClaimed = open.filter(c=>c.status==='claimed').length;
+  const nPend = open.filter(c=>c.status==='pending').length, nDraft = open.filter(c=>c.status==='draft').length, nClaimed = open.filter(c=>c.status==='claimed').length, nPartsRecv = open.filter(c=>c.status==='partsReceived').length;
   let h = dxStamp(LIVE.on.claims ? 'ข้อมูลสด — เปลี่ยนแล้วอัปเดตทันที' : 'โหมดสำรอง — กด 🔄 เพื่อดึงใหม่', LIVE.on.claims) + dxKpis([
     dxKpi('รอเคลม', nPend, 'รอ Sup ดำเนินการ', nPend?'var(--amber)':'var(--green)'),
     dxKpi('Draft', nDraft, 'รอ Sup กด Submit', '#8b5cf6'),
     dxKpi('เคลมแล้ว (รออะไหล่)', nClaimed, 'เคลมกับผู้ผลิตแล้ว', 'var(--blue)'),
+    dxKpi('รับอะไหล่แล้ว', nPartsRecv, 'รอกรอกวันที่/เสร็จสิ้น', '#14b8a6'),
     dxKpi('แจ้งปัญหายังไม่แก้', repOpen, `จากทั้งหมด ${reports.length}`, repOpen?'var(--amber)':'var(--green)')
   ]);
   h += `<p class="panel-sub" style="font-size:11.5px;">นับเฉพาะรายการที่ยังอยู่ในระบบ — เคลมที่เสร็จและย้ายไป Google Sheet แล้วไม่รวม</p>`;
   // ตามผู้ดูแล
   const owners = {};
-  const ow = c=>{ const o = ownerOf(c.category, c.model); return owners[o] = owners[o] || {pending:0,claimed:0,received:0,other:0,rep:0}; };
-  claims.forEach(c=>{ const r = ow(c); if(c.status==='pending'){ r.pending++; } else if(c.status==='claimed'){ r.claimed++; } else if(c.status==='received'){ r.received++; } else r.other++; });
+  const ow = c=>{ const o = ownerOf(c.category, c.model); return owners[o] = owners[o] || {pending:0,claimed:0,partsRecv:0,received:0,other:0,rep:0}; };
+  claims.forEach(c=>{ const r = ow(c); if(c.status==='pending'){ r.pending++; } else if(c.status==='claimed'){ r.claimed++; } else if(c.status==='partsReceived'){ r.partsRecv++; } else if(c.status==='received'){ r.received++; } else r.other++; });
   reports.forEach(c=>{ if(!c.fixDate) ow(c).rep++; });
-  const orows = Object.keys(owners).sort((a,b)=>a.localeCompare(b,'th')).map(k=>{ const r=owners[k]; return [escapeHtml(k), r.pending, r.claimed, r.received, r.other, r.rep]; });
-  h += dxH('👤 แยกตามผู้ดูแล (Sup Product)') + dxTable(['ผู้ดูแล','รอเคลม','เคลมแล้ว (รออะไหล่)','เสร็จสิ้น','ปฏิเสธ/ยกเลิก','แจ้งปัญหายังไม่แก้'], orows);
+  const orows = Object.keys(owners).sort((a,b)=>a.localeCompare(b,'th')).map(k=>{ const r=owners[k]; return [escapeHtml(k), r.pending, r.claimed, r.partsRecv, r.received, r.other, r.rep]; });
+  h += dxH('👤 แยกตามผู้ดูแล (Sup Product)') + dxTable(['ผู้ดูแล','รอเคลม','เคลมแล้ว (รออะไหล่)','รับอะไหล่แล้ว','เสร็จสิ้น','ปฏิเสธ/ยกเลิก','แจ้งปัญหายังไม่แก้'], orows);
   // รายเดือน
   const months = []; const now = new Date();
   for(let i=5;i>=0;i--){ const d = new Date(now.getFullYear(), now.getMonth()-i, 1); months.push({ key:d.getFullYear()+'-'+d.getMonth(), label:d.toLocaleDateString('th-TH',{month:'short',year:'2-digit'}), c:0, r:0 }); }
