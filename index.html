@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.64
-  อัปเดตล่าสุด   : 15 ธันวาคม 2569 10:50 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.65
+  อัปเดตล่าสุด   : 15 ธันวาคม 2569 10:45 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.64</title>
+<title>F1 Service — v12.65</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -159,7 +159,10 @@
   /* ตารางรายการเคลม สไตล์ Excel — เลื่อนแนวนอน/แนวตั้งได้ในตัว หัวตารางติดด้านบนเสมอ */
   .claims-table-wrap{overflow:auto;max-height:70vh;border:1px solid var(--border);border-radius:8px;}
   /* v12.23 — การ์ดสรุปสถานะเคลม: เล็กและกระชับ 5 ใบต่อแถว */
-  #claims-dashboard{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+  #claims-dashboard{display:grid !important;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;}
+  #claims-dashboard .cd-zero .value{opacity:.35;}
+  #claims-dashboard .cd-key{border-color:var(--blue,#2b6cb0);box-shadow:0 0 0 1px var(--blue,#2b6cb0) inset;}
+  #claims-dashboard .cd-key .value{font-size:24px;font-weight:800;}
   #claims-dashboard > div[style*="grid-column:1/-1"]{font-size:11.5px !important;margin:2px 0 0 !important;}
   #claims-dashboard .stat-card{padding:6px 10px;min-width:0;border-radius:8px;}
   #claims-dashboard .stat-card .label{font-size:11px;line-height:1.2;margin:0 0 2px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
@@ -2018,8 +2021,8 @@ setTimeout(function(){
           <label>ตำแหน่ง <span style="color:var(--red);">*</span></label>
           <select id="profile-position">
             <option value="">— เลือกตำแหน่ง —</option>
-            <option>Manager</option><option>Sup Product</option><option>Engineer Product</option>
-            <option>Sup Area</option><option>Engineer Area</option><option>Technician (ช่าง)</option><option>Engineer Office</option>
+            <option>Manager</option><option>Sup Product</option><option>Sup Area</option>
+            <option>Engineer Product</option><option>Engineer Office</option><option>Engineer Area</option><option>Technician (ช่าง)</option>
             <option>IT Service</option><option>Admin Service</option>
           </select>
           <div class="profile-readonly-note" style="display:none;">แก้ไขได้โดย Manager เท่านั้น</div>
@@ -2028,9 +2031,9 @@ setTimeout(function(){
           <label>เขตพื้นที่รับผิดชอบ <span style="color:var(--red);">*</span></label>
           <select id="profile-area">
             <option value="">— เลือกเขตพื้นที่ —</option>
-            <option>เหนือบน</option><option>เหนือล่าง</option><option>อีสานบน</option><option>อีสานกลาง</option>
-            <option>อีสานล่าง</option><option>กทม.กลาง,ตะวันออก</option><option>กทม.,กลาง,ตะวันตก</option>
-            <option>ใต้</option><option>ส่วนกลาง (Office)</option>
+            <option>ส่วนกลาง (Office)</option><option>เหนือบน</option><option>เหนือล่าง</option><option>อีสานบน</option>
+            <option>อีสานกลาง</option><option>อีสานล่าง</option><option>กทม.กลาง,ตะวันออก</option><option>กทม.,กลาง,ตะวันตก</option>
+            <option>ใต้</option>
           </select>
           <div class="profile-readonly-note" style="display:none;">แก้ไขได้โดย Manager เท่านั้น</div>
         </div>
@@ -2812,8 +2815,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.64";
-const APP_UPDATED_AT = "15 ธันวาคม 2569 10:50 น. เวลาไทย";
+const APP_VERSION = "12.65";
+const APP_UPDATED_AT = "15 ธันวาคม 2569 10:45 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -7705,9 +7708,15 @@ async function openEditOtherProfile(email){
 /* ===================== ORG CHART (ผังองค์กร) — สร้างสดจาก userProfiles จริงทั้งหมด ไม่ hardcode =====================
    ดึงทุก doc ใน collection "userProfiles" แล้วจัดกลุ่มตาม position/area ของแต่ละคน — ดูได้ทุกคนที่ isApproved()
    แก้ไข (โยกย้ายตำแหน่ง/เขต) ได้เฉพาะ isManager() เท่านั้น — เขียนตรงไปที่ userProfiles/{email} */
-const ORGCHART_POSITIONS = ['Manager','Sup Product','Engineer Product','Sup Area','Engineer Area','Technician (ช่าง)','Engineer Office','IT Service','Admin Service'];
-const ORGCHART_AREAS = ['เหนือบน','เหนือล่าง','อีสานบน','อีสานกลาง','อีสานล่าง','กทม.กลาง,ตะวันออก','กทม.,กลาง,ตะวันตก','ใต้','ส่วนกลาง (Office)'];
+// v12.65 — ลำดับมาตรฐาน (สูง→ต่ำ): CEO → Manager → Sup Product → Sup Area → Engineer Product → Engineer Office → Engineer Area (CEO เป็นบทบาท ไม่อยู่ในรายการตำแหน่งโปรไฟล์)
+const ORGCHART_POSITIONS = ['Manager','Sup Product','Sup Area','Engineer Product','Engineer Office','Engineer Area','Technician (ช่าง)','IT Service','Admin Service'];
+// v12.65 — ลำดับมาตรฐาน: ส่วนกลาง → เหนือบน → เหนือล่าง → อีสานบน → อีสานกลาง → อีสานล่าง → กทม.ตะวันออก → กทม.ตะวันตก → ใต้ (ค่าที่เก็บใน Firestore ไม่เปลี่ยน)
+const ORGCHART_AREAS = ['ส่วนกลาง (Office)','เหนือบน','เหนือล่าง','อีสานบน','อีสานกลาง','อีสานล่าง','กทม.กลาง,ตะวันออก','กทม.,กลาง,ตะวันตก','ใต้'];
 const ORGCHART_OFFICE_AREA = 'ส่วนกลาง (Office)';
+function posRankOf(pos){ const i = ORGCHART_POSITIONS.indexOf(String(pos||'').trim()); return i<0 ? 99 : i; }
+function areaRankOf(area){ const i = ORGCHART_AREAS.indexOf(String(area||'').trim()); return i<0 ? 99 : i; }
+// เรียงเขตตามลำดับมาตรฐาน → ตำแหน่งสูง→ต่ำ → ชื่อ (ใช้ทุกที่ที่แสดงรายชื่อคน)
+function compareByAreaPos(a,b){ return areaRankOf(a.area)-areaRankOf(b.area) || posRankOf(a.position)-posRankOf(b.position) || String(orgChartDisplayName(a)).localeCompare(String(orgChartDisplayName(b)),'th'); }
 let orgChartProfiles = []; // [{email, ...profileData}]
 let orgChartLoading = false;
 
@@ -8463,7 +8472,7 @@ function renderOrgChart(){
     officeHtml = '<div class="orgchart-branch" style="flex:0 0 auto;width:auto;"><div style="font-size:12.5px;color:var(--text-faint);">ยังไม่มีใครกรอกโปรไฟล์เขตส่วนกลาง</div></div>';
   } else {
     officePositionsPresent.forEach(pos=>{
-      const people = officeRest.filter(p=>p.position===pos);
+      const people = officeRest.filter(p=>p.position===pos).sort(compareByAreaPos);
       officeHtml += `<div class="orgchart-branch"><div class="orgchart-col">
           <div class="orgchart-col-title">${escapeHtml(pos)}</div>
           ${people.map(p=>orgChartCardHtml(p, canEdit)).join('')}
@@ -8476,7 +8485,7 @@ function renderOrgChart(){
   const fieldAreas = ORGCHART_AREAS.filter(a=>a!==ORGCHART_OFFICE_AREA);
   let fieldHtml = '';
   fieldAreas.forEach(area=>{
-    const people = fieldProfiles.filter(p=>p.area===area);
+    const people = fieldProfiles.filter(p=>p.area===area).sort(compareByAreaPos);
     if(people.length===0) return; // เขตที่ยังไม่มีใครกรอกเลย ไม่ต้องแสดงกิ่งว่างๆ ให้รก
     const leads = people.filter(p=>p.position==='Sup Area');
     const members = people.filter(p=>p.position!=='Sup Area');
@@ -8489,7 +8498,7 @@ function renderOrgChart(){
   // เขตพื้นที่ที่มีคนแต่ area ไม่ตรงกับลิสต์มาตรฐาน (ข้อมูลเก่า/พิมพ์เอง) — กันตกหล่น
   const extraAreas = [...new Set(fieldProfiles.filter(p=>!ORGCHART_AREAS.includes(p.area)).map(p=>p.area))];
   extraAreas.forEach(area=>{
-    const people = fieldProfiles.filter(p=>p.area===area);
+    const people = fieldProfiles.filter(p=>p.area===area).sort(compareByAreaPos);
     fieldHtml += `<div class="orgchart-branch"><div class="orgchart-col">
         <div class="orgchart-col-title">${escapeHtml(area)} <span style="color:var(--text-faint);font-weight:400;">(เขตนอกลิสต์มาตรฐาน)</span></div>
         ${people.map(p=>orgChartCardHtml(p, canEdit)).join('')}
@@ -8693,7 +8702,7 @@ function renderRoster(){
   const opt = $('roster-options-panel'); if(opt) opt.style.display = full ? '' : 'none';
   const off = isManager(); document.querySelectorAll('#roster-table .r-off').forEach(th=>{ th.style.display = off ? '' : 'none'; });
   const hint = $('roster-hint'); if(hint) hint.textContent = full ? '📋 รายชื่อ — แก้ไข/ลบที่นี่ (เฉพาะ Manager) · Google Sheet ใช้ดูอย่างเดียว' : '📋 รายชื่อ — ดูอย่างเดียว';
-  const sorted = rosterProfiles.slice().sort((a,b)=> orgChartDisplayName(a).localeCompare(orgChartDisplayName(b),'th'));
+  const sorted = rosterProfiles.slice().sort(compareByAreaPos);
   $('roster-count').textContent = `(${sorted.length} คน)`;
   $('roster-tbody').innerHTML = sorted.map(p=>{
     const tenure = computeYmdDuration(p.startDate);
@@ -8753,7 +8762,7 @@ function openTransferDialog(fromEmail){
   const lc = x=>String(x.email||'').toLowerCase();
   const pf = rosterProfiles.find(x=>lc(x)===from);
   const fromLabel = pf ? orgChartDisplayName(pf) : from;
-  const others = rosterProfiles.filter(x=>lc(x)!==from).sort((a,b)=>orgChartDisplayName(a).localeCompare(orgChartDisplayName(b),'th'));
+  const others = rosterProfiles.filter(x=>lc(x)!==from).sort(compareByAreaPos);
   const old = $('xfer-dialog'); if(old) old.remove();
   const ov = document.createElement('div'); ov.id = 'xfer-dialog'; ov.className = 'modal-overlay show';
   const supOpts = (sel, none)=> (none?`<option value="">${none}</option>`:'') + SUP_PRODUCTS.map(n=>`<option value="${escapeHtml(n)}" ${n===sel?'selected':''}>${escapeHtml(n)}</option>`).join('');
@@ -9289,7 +9298,7 @@ function navxRender(){
   const viewAsSup = viewing && _navxViewAs==='s'; // v11.53 — เลือก Sup ตั้งแต่แรกแล้ว ไม่ต้องมีแถบ "กำลังดูในมุมมอง" (ชื่อ Sup แสดงที่ปุ่มบทบาท สลับได้จากเมนูบทบาท)
   if(viewing && !viewAsSup) bh += `👁 กำลังดูในมุมมอง <b>${NAVX_ROLES[_navxViewAs].n}</b> · `;
   if(viewing && _navxViewAs==='e'){
-    const _cands = _navxPeople.filter(p=>p.email && p.position!=='Sup Product' && !CD_SKIP_POS.includes(p.position)).sort((a,b)=>{ const r=x=>x.position==='Sup Area'?0:1; if(r(a)!==r(b)) return r(a)-r(b); return String(a.area||'').localeCompare(String(b.area||''),'th') || String(orgChartDisplayName(a)).localeCompare(String(orgChartDisplayName(b)),'th'); });
+    const _cands = _navxPeople.filter(p=>p.email && p.position!=='Sup Product' && !CD_SKIP_POS.includes(p.position)).sort(compareByAreaPos);
     bh += `เลือกชื่อ: <select id="navx-personsel"><option value="">— ตัวเอง —</option>${_cands.map(p=>`<option value="${escapeHtml(String(p.email).toLowerCase())}"${String(p.email).toLowerCase()===_navxViewPerson?' selected':''}>${escapeHtml(orgChartDisplayName(p)+' · '+(p.position||'-')+(p.area?' · '+p.area:''))}</option>`).join('')}</select> · `;
   }
   if(picker && !viewAsSup) bh += `ดูข้อมูลของ Sup: <select id="navx-supsel">${supActiveTab==='claims'?`<option value=""${_supAll?' selected':''}>ทุกคน</option>`:''}${SUP_PRODUCTS.map(n=>`<option value="${escapeHtml(n)}"${(n===currentSupIdentity && !(supActiveTab==='claims' && _supAll))?' selected':''}>${escapeHtml(n)}</option>`).join('')}</select> · `;
@@ -14333,18 +14342,23 @@ function renderClaimsDashboard(){
         <div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">จาก Google Sheet</div>
       </div>`
     : `<div class="stat-card cd-c3"><div class="label">เสร็จสิ้น (รอย้ายไป Sheet)</div><div class="value green">${count('received')}</div></div>`;
+  // v12.65 — จัดภาพรวมใหม่: เรียงตามลำดับงาน (Draft → รอเคลม → รออะไหล่ → รับอะไหล่แล้ว → เสร็จสิ้น → ถูกปฏิเสธ) · เน้นสีเฉพาะ "รออะไหล่" กับ "ค้างอยู่" · ช่องที่เป็น 0 จางลง
+  const sc = (label, val, color, o) => { o = o||{}; const zero = (val===0||val==='0'); return `<div class="stat-card cd-c3${o.key?' cd-key':''}${zero?' cd-zero':''}"${o.id?` id="${o.id}"`:''}><div class="label">${label}</div><div class="value"${o.vid?` id="${o.vid}"`:''} style="color:${color};">${val}</div>${o.sub?`<div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">${o.sub}</div>`:''}</div>`; };
+  const doneClaimCell = canSeeSheet
+    ? doneCell
+    : sc('เสร็จสิ้น (รอย้ายไป Sheet)', count('received'), 'var(--green)');
   $('claims-dashboard').innerHTML = `
     <div style="grid-column:1/-1;font-size:12.5px;font-weight:700;color:var(--text-faint);margin:2px 0 2px;">🔧 เคลมอะไหล่</div>
-    <div class="stat-card cd-c3"><div class="label">รอเคลม</div><div class="value amber">${count('pending')}</div></div>
-    <div class="stat-card cd-c3"><div class="label">Draft</div><div class="value" style="color:#8b5cf6;">${count('draft')}</div></div>
-    <div class="stat-card cd-c3"><div class="label">ถูกปฏิเสธ</div><div class="value" style="color:var(--red);">${count('rejected')}</div><div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">ยังค้างในแอป</div></div>
-    <div class="stat-card cd-c3"><div class="label">รออะไหล่</div><div class="value" style="color:var(--blue);">${count('claimed')}</div></div>
-    <div class="stat-card cd-c3"><div class="label">รับอะไหล่แล้ว</div><div class="value" style="color:#14b8a6;">${count('partsReceived')}</div></div>
-    ${doneCell}
+    ${sc('Draft', count('draft'), '#8b5cf6')}
+    ${sc('รอเคลม', count('pending'), 'var(--amber)')}
+    ${sc('รออะไหล่', count('claimed'), 'var(--blue)', {key:true})}
+    ${sc('รับอะไหล่แล้ว', count('partsReceived'), '#14b8a6')}
+    ${doneClaimCell}
+    ${sc('ถูกปฏิเสธ', count('rejected'), 'var(--red)', {sub:'ยังค้างในแอป'})}
     <div style="grid-column:1/-1;font-size:12.5px;font-weight:700;color:var(--text-faint);margin:10px 0 2px;">📋 แจ้งปัญหา</div>
-    <div class="stat-card cd-c3"><div class="label">ยังค้างอยู่ (ในแอป)</div><div class="value amber">${reports.length}</div><div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">แก้ไขแล้ว ${reportFixedCount} / ยังไม่แก้ไข ${reportUnfixedCount}</div></div>
-    <div class="stat-card cd-c3"><div class="label">Draft</div><div class="value" style="color:#8b5cf6;">${reports.filter(r=>r.status==='draft').length}</div></div>
-    <div class="stat-card cd-c3"><div class="label">ถูกปฏิเสธ</div><div class="value" style="color:var(--red);">${reports.filter(r=>r.status==='rejected').length}</div><div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">แจ้งปัญหา · ยังค้างในแอป</div></div>
+    ${sc('ยังค้างอยู่ (ในแอป)', reports.length, 'var(--amber)', {key:true, sub:`แก้ไขแล้ว ${reportFixedCount} / ยังไม่แก้ไข ${reportUnfixedCount}`})}
+    ${sc('Draft', reports.filter(r=>r.status==='draft').length, '#8b5cf6')}
+    ${sc('ถูกปฏิเสธ', reports.filter(r=>r.status==='rejected').length, 'var(--red)', {sub:'แจ้งปัญหา · ยังค้างในแอป'})}
     ${canSeeSheet ? `<div class="stat-card cd-c3"><div class="label">จบเคสแล้ว (ปี <span id="report-done-yr">${yr}</span>)</div><div class="value green" id="report-done-count-val">${repCached !== undefined ? repCached : '...'}</div><div class="cd-sub" style="font-size:10.5px;color:var(--text-faint);margin-top:2px;">จาก Google Sheet</div></div>` : ''}
   `;
   const repShow = n=>{ const a = $('report-done-count-val'), b = $('report-total-val'); if(a) a.textContent = n !== null ? n : '-'; if(b) b.textContent = n !== null ? (reports.length + n) : '-'; };
@@ -17947,9 +17961,9 @@ async function exaLoadProfiles(){
   const list = await fetchAllUserProfiles();
   EXA.profiles = list.filter(p=>!(ceoEmails||[]).includes(p.email)).map(p=>({
     email: p.email.toLowerCase(), name: profileLabelOf(p) || p.nicknameTh || [p.firstNameTh,p.lastNameTh].filter(Boolean).join(' ') || p.email,
-    nameEn: [p.firstNameEn, p.lastNameEn].filter(Boolean).join(' '), area: p.area || '',
+    nameEn: [p.firstNameEn, p.lastNameEn].filter(Boolean).join(' '), area: p.area || '', position: p.position || '',
     firstTh: p.firstNameTh || '', nickTh: p.nicknameTh || ''
-  })).sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  })).sort((a,b)=> areaRankOf(a.area)-areaRankOf(b.area) || posRankOf(a.position)-posRankOf(b.position) || a.name.localeCompare(b.name,'th'));
 }
 async function exaPrepareRound(roundId){
   await exaLoadProfiles();
@@ -23143,7 +23157,7 @@ function cdKpiPanel(){
   cdKpiSumHint();
 }
 function cdKpiGroupHtml(g, gi, inp, val){
-  const profs = (_cdState.profiles||[]).filter(pf=>pf.email && !CD_SKIP_POS.includes(pf.position)).slice().sort((a,b)=>String(orgChartDisplayName(a)).localeCompare(String(orgChartDisplayName(b)),'th'));
+  const profs = (_cdState.profiles||[]).filter(pf=>pf.email && !CD_SKIP_POS.includes(pf.position)).slice().sort(compareByAreaPos);
   const lc = x=>String(x||'').toLowerCase();
   const mem = (g.members||[]);
   const chk = profs.map(pf=>{ const e = lc(pf.email); return `<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;padding:2px 0;cursor:pointer;"><input type="checkbox" class="kpi-gm" data-g="${gi}" data-e="${escapeHtml(e)}" ${mem.includes(e)?'checked':''}> ${escapeHtml(orgChartDisplayName(pf))} <span style="color:var(--text-faint);font-size:11px;">${escapeHtml(pf.position||'')}${pf.area?' · '+escapeHtml(pf.area):''}</span></label>`; }).join('');
@@ -23335,12 +23349,10 @@ function cdCompute(){
     const g = cdGroupOf(pf);
     out.push({ email:e, name: orgChartDisplayName(pf), position: pf.position||'-', area: pf.area||'-', role: isSup?'Sup':'Engineer', gord:g.ord, glabel:g.label, noMatch: isSup && !supName, models, reqMap, easedKeys, certs: mine, reqI, reqM, hasI, hasM, miss, other, kpiPct: certKpiPct(reqI,reqM,hasI,hasM,certKpiCfgFor(e)), kpiCfg: certKpiCfgFor(e), kpiGroup: (certKpiGroupOf(e)||{}).name||'' });
   });
-  const posRank = pos => { const i = ORGCHART_POSITIONS.indexOf(pos); return i<0 ? 99 : i; };
+  const posRank = posRankOf;
   out.sort((a,b)=>{
     if(a.gord!==b.gord) return a.gord-b.gord;
-    const sa = a.position==='Sup Area'?0:1, sb = b.position==='Sup Area'?0:1;
-    if(sa!==sb) return sa-sb;
-    if(a.gord<=1 && posRank(a.position)!==posRank(b.position)) return posRank(a.position)-posRank(b.position);
+    if(posRank(a.position)!==posRank(b.position)) return posRank(a.position)-posRank(b.position);
     return String(a.name).localeCompare(String(b.name),'th');
   });
   return { people: out, unset: unsetKeys.size };
@@ -23396,7 +23408,7 @@ function cdRender(){
   cdKpiPanel();
   const data = cdCompute();
   // เติมตัวเลือก Product
-  const fr0 = $('cd-role'); if(fr0 && !fr0.dataset.f){ fr0.innerHTML = '<option value="">ทุกตำแหน่ง</option>'+['Sup Product','Engineer Product','Sup Area','Engineer Area','Technician (ช่าง)','Engineer Office'].map(c=>`<option>${escapeHtml(c)}</option>`).join(''); fr0.dataset.f='1'; }
+  const fr0 = $('cd-role'); if(fr0 && !fr0.dataset.f){ fr0.innerHTML = '<option value="">ทุกตำแหน่ง</option>'+['Sup Product','Sup Area','Engineer Product','Engineer Office','Engineer Area','Technician (ช่าง)'].map(c=>`<option>${escapeHtml(c)}</option>`).join(''); fr0.dataset.f='1'; }
   const fp = $('cd-prod'); if(fp && !fp.dataset.f){ fp.innerHTML = '<option value="">ทุกพื้นที่</option>'+[ORGCHART_OFFICE_AREA].concat(ORGCHART_AREAS.filter(a=>a!==ORGCHART_OFFICE_AREA)).map(c=>`<option>${escapeHtml(c)}</option>`).join(''); fp.dataset.f='1'; }
   const L = cdFiltered(data);
   const sum = L.reduce((a,p)=>({ri:a.ri+p.reqI, rm:a.rm+p.reqM, hi:a.hi+p.hasI, hm:a.hm+p.hasM}), {ri:0,rm:0,hi:0,hm:0});
