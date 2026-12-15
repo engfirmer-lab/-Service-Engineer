@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.68
-  อัปเดตล่าสุด   : 15 ธันวาคม 2569 11:30 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.69
+  อัปเดตล่าสุด   : 15 ธันวาคม 2569 11:40 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.68</title>
+<title>F1 Service — v12.69</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2815,8 +2815,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.68";
-const APP_UPDATED_AT = "15 ธันวาคม 2569 11:30 น. เวลาไทย";
+const APP_VERSION = "12.69";
+const APP_UPDATED_AT = "15 ธันวาคม 2569 11:40 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -14743,10 +14743,13 @@ function openClaimDetail(id){
         await fsUpdateClaim(c.id, upd); Object.assign(c, upd);
         fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่าสถานะเปลี่ยน
         // อัปเดตรูปสรุปทุกครั้งที่สถานะเปลี่ยน (ลบเก่า → ถ่ายใหม่ → อัปโหลด) — ⚠ +1 Firestore write
+        // v12.69 — ขึ้น loading ตลอดช่วงอัปเดตรูปสรุป (ช้าหลายวินาที) และเปิดหน้ารายละเอียดซ้ำเฉพาะตอนที่หน้านั้นยังเปิดอยู่ (เดิมเด้งขึ้นมาใหม่แม้ผู้ใช้ปิดไปแล้ว)
+        showLoadingOverlay('กำลังอัปเดตสถานะและรูปสรุป...');
         try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปหลังเปลี่ยนสถานะไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
+        finally{ hideLoadingOverlay(); }
         renderClaimsView();
         showToast(newStatus==='received' ? '✓ เสร็จสิ้นแล้ว — กดปุ่ม "ย้ายไป Google Sheet" เมื่อพร้อม' : '✓ อัปเดตสถานะแล้ว');
-        openClaimDetail(c.id);
+        const _dm = $('claim-detail-modal'); if(_dm && _dm.classList.contains('show')) openClaimDetail(c.id);
       }
       catch(e){ showToast('⚠ อัปเดตไม่สำเร็จ: '+e.message); $('claim-detail-status').value = prevStatus; }
     });
