@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.74
-  อัปเดตล่าสุด   : 17 ธันวาคม 2569 14:20 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.79
+  อัปเดตล่าสุด   : 17 ธันวาคม 2569 15:56 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.74</title>
+<title>F1 Service — v12.79</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -106,9 +106,9 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-  import { getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, increment, writeBatch, query, where, limit, orderBy, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+  import { getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, increment, writeBatch, runTransaction, query, where, limit, orderBy, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
-  window._firebaseSdk = { initializeApp, getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, increment, writeBatch, query, where, limit, orderBy, getCountFromServer, onSnapshot };
+  window._firebaseSdk = { initializeApp, getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, increment, writeBatch, runTransaction, query, where, limit, orderBy, getCountFromServer, onSnapshot };
   window.dispatchEvent(new Event('firebase-sdk-ready'));
 </script>
 <style>
@@ -2818,8 +2818,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.74";
-const APP_UPDATED_AT = "17 ธันวาคม 2569 14:20 น. เวลาไทย";
+const APP_VERSION = "12.79";
+const APP_UPDATED_AT = "17 ธันวาคม 2569 15:56 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -3062,7 +3062,7 @@ async function f1IdbSet(k, v){ try{ const h = await f1Idb(); await new Promise(r
    (certificates · engineerResponsibility · userProfiles) — ใช้เอกสารเลขเวอร์ชันกลาง meta/dataVersions (อ่านครั้งเดียว ~1 read ต่อ 60 วินาที)
    ทุกคำสั่งเขียน/ลบของคอลเลกชันเหล่านี้ในแอป (ผ่านตัวครอบ sdk.setDoc/updateDoc/addDoc/deleteDoc/writeBatch) จะอัปเดตเลขเวอร์ชันให้เอง
    เลขตรงกับสำเนาในเครื่อง = ไม่อ่านเลย · อ่านเลขเวอร์ชันไม่ได้ (ยังไม่ได้เพิ่ม rules) หรือสำเนาเก่าเกิน 6 ชั่วโมง = อ่านทั้งชุดเหมือนเดิม */
-const F1V = { watch:{ certificates:1, engineerResponsibility:1, userProfiles:1 }, mem:null, memAt:0, pend:{}, timer:null, rawSet:null, TTL:24*3600*1000 }; // v12.62 — 6→24 ชม. (แคชผูกเลขเวอร์ชันอยู่แล้ว: มีการแก้ไขเมื่อไรก็อ่านใหม่)
+const F1V = { watch:{ certificates:1, engineerResponsibility:1, userProfiles:1 }, mem:null, memAt:0, timer:null, rawSet:null, FULL:7*24*3600*1000 }; // v12.77 — โหลดเฉพาะรายการที่เปลี่ยน · โหลดใหม่ทั้งชุดอย่างน้อยทุก 7 วัน
 function f1VerKey(col){ return 'list:' + col + ':' + String(myUserEmail||'').toLowerCase(); }
 async function f1VerGet(sdk, force){
   if(!force && F1V.mem && Date.now() - F1V.memAt < 60000) return F1V.mem;
@@ -3070,19 +3070,103 @@ async function f1VerGet(sdk, force){
   catch(e){ F1V.mem = null; }
   return F1V.mem;
 }
-function f1VerNote(col){ // เรียกเมื่อมีการเขียนคอลเลกชันที่เฝ้าดูอยู่ — ล้างสำเนาในเครื่องทันที แล้วอัปเดตเลขเวอร์ชันรวบรัด (หน่วง 0.7 วินาที)
+/* v12.77 — โหลดเฉพาะรายการที่เปลี่ยน
+   เลขเวอร์ชันแต่ละครั้งจดไว้ว่า "จากเลขไหน → เลขไหน แก้รายการ id อะไร" · เครื่องที่มีสำเนาเดิมอ่านเฉพาะ id เหล่านั้น
+   ต่อกันไม่ครบ (แอปรุ่นเก่าแก้ / ไม่รู้ id / บันทึกเก่าถูกตัดทิ้ง) = อ่านทั้งชุดเหมือนเดิม */
+function f1LogKey(field){ return field === 'v' ? 'log' : 'log_' + field; }
+function f1LogPush(log, p, v, ids){
+  const out = (Array.isArray(log) ? log : []).concat([{ p, v, ids }]);
+  let n = out.reduce((a,e)=>a + ((e.ids||[]).length), 0);
+  while(out.length && (out.length > 40 || n > 300)) n -= (out.shift().ids||[]).length;
+  return out;
+}
+function f1LogIds(log, from, to){
+  const set = new Set(); let cur = from;
+  for(let i=0; cur !== to; i++){
+    const e = (log||[]).find(x=>x.p === cur);
+    if(!e || !Array.isArray(e.ids) || i > 40) return null;
+    e.ids.forEach(id=>set.add(id)); cur = e.v;
+  }
+  return Array.from(set);
+}
+// รายการที่เครื่องนี้แก้แล้วแต่ยังแจ้งเลขเวอร์ชันไม่สำเร็จ (เก็บข้ามการรีเฟรช)
+function f1PendAll(){
+  if(!F1V.pend){ let o = null; try{ o = JSON.parse(localStorage.getItem('f1pend')); }catch(_){} F1V.pend = (o && typeof o === 'object') ? o : {}; }
+  return F1V.pend;
+}
+function f1PendSave(){ try{ localStorage.setItem('f1pend', JSON.stringify(F1V.pend||{})); }catch(_){} }
+function f1PendAdd(col, ids){
+  const all = f1PendAll(), x = all[col] || (all[col] = { ids:[], u:0 });
+  if(!ids) x.u = 1;
+  else ids.forEach(id=>{ if(x.ids.indexOf(id) < 0) x.ids.push(id); });
+  if(x.ids.length > 300){ x.ids = []; x.u = 1; }
+  f1PendSave();
+}
+function f1PendSnap(col){ const x = f1PendAll()[col]; return x ? { ids:x.ids.slice(), u:x.u } : null; }
+function f1PendDone(col, snap){
+  const x = f1PendAll()[col]; if(!x || !snap) return;
+  x.ids = x.ids.filter(id=>snap.ids.indexOf(id) < 0); if(snap.u) x.u = 0;
+  if(!x.ids.length && !x.u) delete F1V.pend[col];
+  f1PendSave();
+}
+// changes = { field: [id,...] | null(ไม่รู้ว่าแก้อะไร) }
+async function f1LogBump(sdk, name, changes){
+  const fields = Object.keys(changes);
+  if(sdk.runTransaction){
+    try{
+      await exWithTimeout(sdk.runTransaction(db, async tx=>{
+        const ref = sdk.doc(db,'meta',name), snap = await tx.get(ref), d = snap.exists() ? (snap.data()||{}) : {}, upd = {};
+        fields.forEach(f=>{
+          const cur = Number(d[f]||0), nv = Math.max(Date.now(), cur+1), ids = changes[f];
+          upd[f] = nv; upd[f1LogKey(f)] = (cur && ids && ids.length) ? f1LogPush(d[f1LogKey(f)], cur, nv, ids) : [];
+        });
+        tx.set(ref, upd, { merge:true });
+      }), 15000, 'การอัปเดตเลขเวอร์ชัน');
+      return true;
+    }catch(e){ console.warn('จดรายการที่เปลี่ยนไม่สำเร็จ — ใช้เลขเวอร์ชันอย่างเดียว:', e && e.message); }
+  }
+  const upd = {}; fields.forEach(f=>{ upd[f] = Date.now(); upd[f1LogKey(f)] = []; });
+  for(let i=0;i<2;i++){
+    try{ await exWithTimeout((F1V.rawSet||sdk.setDoc).call(sdk, sdk.doc(db,'meta',name), upd, { merge:true }), 15000, 'การอัปเดตเลขเวอร์ชัน'); return true; }
+    catch(e){ if(i===1) console.warn('อัปเดตเลขเวอร์ชันไม่สำเร็จ:', e && e.message); else await new Promise(r=>setTimeout(r, 2000)); }
+  }
+  return false;
+}
+// คืนรายการล่าสุดจากสำเนาเดิม + อ่านเฉพาะ id ที่เปลี่ยน · คืน null = ต้องโหลดทั้งชุด
+async function f1Delta(sdk, col, c, vNow, log, idKey){
+  if(!c || !Array.isArray(c.items) || !c.v || Date.now() - (c.full||c.at||0) >= F1V.FULL) return null;
+  const pend = f1PendSnap(col);
+  if(pend && pend.u) return null;
+  const changed = c.v === vNow ? [] : f1LogIds(log, c.v, vNow);
+  if(!changed) return null;
+  const ids = Array.from(new Set(changed.concat(pend ? pend.ids : [])));
+  if(!ids.length) return { items:c.items, n:0 };
+  try{
+    const snaps = await Promise.all(ids.map(id=>sdk.getDoc(sdk.doc(db,col,id))));
+    const map = new Map(c.items.map(x=>[x[idKey], x]));
+    snaps.forEach((s,i)=>{ if(s.exists()) map.set(ids[i], { ...s.data(), [idKey]:ids[i] }); else map.delete(ids[i]); });
+    return { items: Array.from(map.values()).sort((a,b)=> a[idKey] < b[idKey] ? -1 : a[idKey] > b[idKey] ? 1 : 0), n:ids.length };
+  }catch(e){ console.warn('อ่านรายการที่เปลี่ยนไม่สำเร็จ — โหลดทั้งชุดแทน:', e && e.message); return null; }
+}
+async function f1VerFlush(){
+  const cols = Object.keys(f1PendAll()).filter(c=>F1V.watch[c]); if(!cols.length) return;
+  const snaps = {}, changes = {}; cols.forEach(c=>{ const x = f1PendSnap(c); snaps[c] = x; changes[c] = x.u ? null : x.ids; });
+  const ok = await f1LogBump(window._firebaseSdk, 'dataVersions', changes);
+  F1V.mem = null;
+  if(ok) cols.forEach(c=>f1PendDone(c, snaps[c]));
+}
+// เอกสาร: จด id ไว้ ปกติคำสั่ง fsBumpDocsVersion จะแจ้งให้ · ถ้าจุดไหนลืมเรียก จะแจ้งเองหลังหยุดเขียน 5 วินาที
+function f1DocNote(ids){
+  f1PendAdd('documents', ids && ids.length ? ids : null);
+  clearTimeout(F1V.dtimer);
+  F1V.dtimer = setTimeout(()=>{ if(f1PendSnap('documents')) fsBumpDocsVersion().catch(()=>{}); }, 5000);
+}
+function f1VerNote(col, ids){ // เรียกเมื่อมีการเขียนคอลเลกชันที่เฝ้าดูอยู่ — จด id ไว้ แล้วอัปเดตเลขเวอร์ชันรวบรัด (หน่วง 0.7 วินาที)
   if(!F1V.watch[col]) return;
-  try{ f1IdbSet(f1VerKey(col), null); }catch(_){}
-  F1V.mem = null; F1V.pend[col] = 1;
+  f1PendAdd(col, ids && ids.length ? ids : null);
+  F1V.mem = null;
   clearTimeout(F1V.timer);
-  F1V.timer = setTimeout(async ()=>{
-    const cols = Object.keys(F1V.pend); F1V.pend = {}; if(!cols.length) return;
-    const upd = {}; const t = Date.now(); cols.forEach(c=>{ upd[c] = t; });
-    for(let i=0;i<2;i++){
-      try{ const S = window._firebaseSdk; await (F1V.rawSet||S.setDoc).call(S, S.doc(db,'meta','dataVersions'), upd, { merge:true }); F1V.mem = null; return; }
-      catch(e){ await new Promise(r=>setTimeout(r, 2000)); }
-    }
-  }, 700);
+  F1V.timer = setTimeout(()=>{ F1V.flushing = (F1V.flushing || Promise.resolve()).then(f1VerFlush).catch(e=>console.warn('อัปเดตเลขเวอร์ชันไม่สำเร็จ:', e && e.message)); }, 700);
 }
 // v12.39 — CEO ดูได้อย่างเดียว: ทุกการเขียน (Firestore / Drive / Sheet / Apps Script) ถูกปฏิเสธ ไม่มีข้อยกเว้น
 function f1CeoRO(){ try{ return typeof isCEOReal === 'function' && isCEOReal(); }catch(_){ return false; } }
@@ -3094,12 +3178,13 @@ function f1WrapWriteBump(sdk){
   try{
     F1V.rawSet = sdk.setDoc;
     const top = ref=>{ try{ return String((ref && ref.path) || '').split('/')[0]; }catch(_){ return ''; } };
+    const idOf = ref=>{ try{ return String((ref && ref.path) || '').split('/')[1] || ''; }catch(_){ return ''; } };
     ['setDoc','updateDoc','deleteDoc','addDoc'].forEach(fn=>{
       const o = sdk[fn]; if(typeof o!=='function') return;
       sdk[fn] = function(ref){
         if(f1CeoRO()) return f1CeoDeny();
         const col = top(ref), pr = o.apply(this, arguments);
-        if(F1V.watch[col]){ try{ pr.then(()=>f1VerNote(col), ()=>{}); }catch(_){} }
+        if(F1V.watch[col] || col === 'documents'){ try{ pr.then(r=>{ const id = idOf(fn === 'addDoc' ? r : ref); if(col === 'documents') f1DocNote(id ? [id] : null); else f1VerNote(col, id ? [id] : null); }, ()=>{}); }catch(_){} }
         return pr;
       };
     });
@@ -3107,9 +3192,9 @@ function f1WrapWriteBump(sdk){
     if(typeof ob === 'function'){
       sdk.writeBatch = function(){
         const b = ob.apply(this, arguments), cols = {};
-        ['set','update','delete'].forEach(m=>{ const om = b[m]; if(typeof om!=='function') return; b[m] = function(ref){ const c = top(ref); if(F1V.watch[c]) cols[c] = 1; return om.apply(this, arguments); }; });
+        ['set','update','delete'].forEach(m=>{ const om = b[m]; if(typeof om!=='function') return; b[m] = function(ref){ const c = top(ref); if(F1V.watch[c] || c === 'documents') (cols[c] || (cols[c] = new Set())).add(idOf(ref)); return om.apply(this, arguments); }; });
         const oc = b.commit;
-        b.commit = function(){ if(f1CeoRO()) return f1CeoDeny(); const pr = oc.apply(this, arguments); try{ pr.then(()=>Object.keys(cols).forEach(f1VerNote), ()=>{}); }catch(_){} return pr; };
+        b.commit = function(){ if(f1CeoRO()) return f1CeoDeny(); const pr = oc.apply(this, arguments); try{ pr.then(()=>Object.keys(cols).forEach(c=>{ const ids = Array.from(cols[c]).filter(Boolean); if(c === 'documents') f1DocNote(ids); else f1VerNote(c, ids); }), ()=>{}); }catch(_){} return pr; };
         return b;
       };
     }
@@ -3121,18 +3206,25 @@ async function f1CachedList(col, fetchFn){
   if(!sdk || !sdk._f1wb || !F1V.watch[col]) return fetchFn(sdk);       // ตัวเฝ้าเขียนไม่พร้อม = ไม่แคช (ไม่เสี่ยงข้อมูลเก่า)
   const vers = await f1VerGet(sdk);
   let v = vers ? Number(vers[col]||0) : null;
+  const idKey = col === 'userProfiles' ? 'email' : 'id';
+  const left = f1PendSnap(col);
+  if(left && !F1V.timer) f1VerNote(col, left.u ? null : left.ids); // ค้างจากครั้งก่อน (ปิดแอปก่อนแจ้งเสร็จ) — แจ้งต่อให้จบ
   if(v !== null && v > 0){
     const c = await f1IdbGet(f1VerKey(col));
-    if(c && c.v === v && Array.isArray(c.items) && Date.now() - (c.at||0) < F1V.TTL){ try{ F1R.saved(c.items.length); }catch(_){} return clone(c.items); }
+    const d = await f1Delta(sdk, col, c, v, vers[f1LogKey(col)], idKey);
+    if(d){
+      if(d.n || c.v !== v) f1IdbSet(f1VerKey(col), { v, at:Date.now(), full:c.full||c.at, items: clone(d.items) });
+      try{ F1R.saved(Math.max(0, d.items.length - d.n)); }catch(_){}
+      return clone(d.items);
+    }
   }
-  if(v === 0){ // ยังไม่เคยตั้งเลขเวอร์ชันของรายการนี้: ตั้งก่อนอ่าน (ถ้ามีคนแก้ระหว่างนี้ เลขจะเปลี่ยนอีกและสำเนานี้จะถูกทิ้งเอง)
+  if(v === 0){ // ยังไม่เคยตั้งเลขเวอร์ชันของรายการนี้: ตั้งก่อนอ่าน (ถ้ามีคนแก้ระหว่างนี้ เลขจะเปลี่ยนอีกและสำเนานี้จะถูกอัปเดตเอง)
     try{ v = Date.now(); await F1V.rawSet.call(sdk, sdk.doc(db,'meta','dataVersions'), { [col]: v }, { merge:true }); F1V.mem = null; }catch(e){ v = null; }
   }
   const items = await fetchFn(sdk);
-  if(v) f1IdbSet(f1VerKey(col), { v, at:Date.now(), items: clone(items) });
+  if(v){ f1IdbSet(f1VerKey(col), { v, at:Date.now(), full:Date.now(), items: clone(items) }); }
   return items;
 }
-const DOCS_CACHE_TTL = 24*3600*1000; // v12.62 — 12→24 ชม. (ผูกเลขเวอร์ชัน meta/docsVersion อยู่แล้ว)
 // v11.65 — ลดการอ่าน: คนที่ไม่ใช่ Editor (Engineer ฯลฯ) ไม่โหลดรายการเอกสารทั้งชุดตอนเปิดแอพ · โหลดเมื่อเลือกดูเอกสารจริงเท่านั้น (Editor โหลดตอนเปิดแอพเหมือนเดิม)
 let _docsLoaded = true, _docsLoading = null;
 function ensureDocsLoaded(){
@@ -3149,28 +3241,38 @@ function ensureDocsLoaded(){
   return _docsLoading;
 }
 async function fsLoadDocumentsSmart(sdk){
-  let ver = null;
-  try{ const vd = await sdk.getDoc(sdk.doc(db,'meta','docsVersion')); ver = vd.exists() ? (Number((vd.data()||{}).v)||0) : 0; }catch(e){ ver = null; }
+  if(f1PendSnap('documents') && !F1V.docLeft && typeof isEditorReal==='function' && isEditorReal()){ F1V.docLeft = 1; await fsBumpDocsVersion(); } // ค้างจากครั้งก่อน
+  let ver = null, log = [];
+  try{ const vd = await sdk.getDoc(sdk.doc(db,'meta','docsVersion')); const x = vd.exists() ? (vd.data()||{}) : {}; ver = Number(x.v)||0; log = x.log || []; }catch(e){ ver = null; }
   if(ver){
     const c = await f1IdbGet('documents');
-    if(c && c.v===ver && Array.isArray(c.items) && Date.now()-(c.at||0) < DOCS_CACHE_TTL){ F1R.saved(c.items.length); return c.items; }
+    const d = await f1Delta(sdk, 'documents', c, ver, log, 'id'); // v12.77 — อ่านเฉพาะเอกสารที่เปลี่ยน
+    if(d){
+      if(d.n || c.v !== ver) f1IdbSet('documents', { v:ver, at:Date.now(), full:c.full||c.at, items:d.items });
+      F1R.saved(Math.max(0, d.items.length - d.n)); return d.items;
+    }
   }
   let useVer = ver;
-  if(ver===0 && typeof isEditorReal==='function' && isEditorReal()){ // ยังไม่มีเลขเวอร์ชัน: ตั้งก่อนอ่าน (ถ้ามีคนแก้ระหว่างนี้ เลขจะใหม่กว่า แคชนี้จะถูกทิ้งเอง)
+  if(ver===0 && typeof isEditorReal==='function' && isEditorReal()){ // ยังไม่มีเลขเวอร์ชัน: ตั้งก่อนอ่าน (ถ้ามีคนแก้ระหว่างนี้ เลขจะใหม่กว่า)
     try{ useVer = Date.now(); await sdk.setDoc(sdk.doc(db,'meta','docsVersion'), { v:useVer }); }catch(e){ useVer = null; }
   }
   const snap = await sdk.getDocs(sdk.collection(db,'documents'));
-  const items = []; snap.forEach(d=> items.push({ id:d.id, ...d.data() }));
-  if(useVer) f1IdbSet('documents', { v:useVer, at:Date.now(), items });
+  const items = []; snap.forEach(d=> items.push({ ...d.data(), id:d.id }));
+  if(useVer){
+    f1IdbSet('documents', { v:useVer, at:Date.now(), full:Date.now(), items });
+  }
   return items;
 }
 async function fsBumpDocsVersion(){
-  try{ f1IdbSet('documents', null); }catch(e){}
-  for(let i=0;i<2;i++){
-    try{ await initFirebase(); const sdk = window._firebaseSdk; await exWithTimeout(sdk.setDoc(sdk.doc(db,'meta','docsVersion'), { v:Date.now() }), 15000, 'การอัปเดตเลขเวอร์ชันเอกสาร'); return true; }
-    catch(e){ if(i===1) console.warn('อัปเดตเลขเวอร์ชันเอกสารไม่สำเร็จ (เครื่องอื่นอาจเห็นข้อมูลเดิมได้ถึง 12 ชม. หรือจนกว่าจะรีเฟรช):', e && e.message); }
-  }
-  return false;
+  try{
+    await initFirebase(); const sdk = window._firebaseSdk;
+    const x = f1PendSnap('documents');
+    if(!x && sdk._f1wb) return true; // แจ้งไปแล้ว ไม่มีอะไรค้าง
+    const ids = x && !x.u && x.ids.length ? x.ids : null;
+    const ok = await f1LogBump(sdk, 'docsVersion', { v: ids });
+    if(ok) f1PendDone('documents', x);
+    return ok;
+  }catch(e){ console.warn('อัปเดตเลขเวอร์ชันเอกสารไม่สำเร็จ:', e && e.message); return false; }
 }
 // ข้อความเมื่อโควตา Firestore เต็ม (แทนข้อความดิบภาษาอังกฤษ)
 function f1IsQuotaErr(m){ return /Quota exceeded|RESOURCE_EXHAUSTED|Firestore 429|resource-exhausted/i.test(String(m||'')); }
@@ -5146,6 +5248,115 @@ function claimsSheetTabLink(spreadsheetId, gid){
   return `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit${gid!==undefined&&gid!==null?'#gid='+gid:''}`;
 }
 // ย้ายเคลม 1 รายการไป Google Sheet (แท็บของผู้ดูแล Product ที่เคลมนี้สังกัดอยู่) แล้วลบออกจาก Firestore — ใช้ทั้งตอนเปลี่ยนสถานะเป็นสถานะจบเคส และตอนกดปุ่ม "ลองย้ายอีกครั้ง"
+/* v12.79 — สำเนาข้อมูลเต็มของเคส เก็บเป็น "โน้ต" ที่ช่อง A ของแถวแรกใน Sheet (เลื่อน/ลบไปพร้อมแถว) ใช้ดึงกลับเข้าแอป */
+const SNAP_TAG = 'F1SNAP:';
+async function shWriteSnapshot(sheetId, title, row, c){
+  const data = Object.assign({}, c); ['sheetSpreadsheetId','sheetTabTitle','sheetRowIndex','sheetRowCount'].forEach(k=>delete data[k]);
+  const note = SNAP_TAG + JSON.stringify(data);
+  if(note.length > 49000){ showToast('⚠ ข้อมูลเคสยาวเกินเก็บสำเนาเต็ม — ดึงกลับได้เท่าที่มีในคอลัมน์'); return false; }
+  const meta = await shApi(sheetId+'?fields=sheets.properties(sheetId,title)');
+  const tab = (meta.sheets||[]).find(x=>x.properties.title===title);
+  if(!tab) throw new Error('ไม่พบแท็บ "'+title+'" ใน Sheet');
+  await shApi(sheetId+':batchUpdate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ requests:[{ updateCells:{
+    range:{ sheetId:tab.properties.sheetId, startRowIndex:row-1, endRowIndex:row, startColumnIndex:0, endColumnIndex:1 },
+    rows:[{ values:[{ note }] }], fields:'note' } }] }) });
+  return true;
+}
+// กรณีกดย้ายซ้ำ (แถวถูกเขียนไปแล้ว): ตรวจว่าแถวยังเป็นของเคสนี้ก่อนแปะสำเนา
+async function shWriteSnapshotChecked(c){
+  const rng = encodeURIComponent("'"+String(c.sheetTabTitle).replace(/'/g,"''")+"'!A"+c.sheetRowIndex+':Z'+c.sheetRowIndex);
+  const d = await shApi(`${c.sheetSpreadsheetId}/values/${rng}`);
+  const text = ((d.values||[[]])[0]||[]).join('\u0001');
+  const ids = [c.serialNumber, c.claimant, c.siteName].map(v=>String(v||'').trim()).filter(Boolean);
+  if(ids.length && !ids.some(v=>text.indexOf(v)>=0)){ console.warn('แถวใน Sheet ไม่ตรงกับเคสนี้ — ไม่แปะสำเนา'); return false; }
+  return shWriteSnapshot(c.sheetSpreadsheetId, c.sheetTabTitle, c.sheetRowIndex, c);
+}
+async function shReadSnapshot(sheetId, title, row){
+  const rng = encodeURIComponent("'"+title.replace(/'/g,"''")+"'!A"+row);
+  const d = await shApi(`${sheetId}?ranges=${rng}&fields=sheets.data.rowData.values.note`);
+  const note = (((((d.sheets||[])[0]||{}).data||[])[0]||{}).rowData||[])[0];
+  const text = (((note||{}).values||[])[0]||{}).note || '';
+  if(text.indexOf(SNAP_TAG)!==0) return null;
+  try{ return JSON.parse(text.slice(SNAP_TAG.length)); }catch(_){ return null; }
+}
+function shDateIso(v){
+  const m = String(v==null?'':v).replace(/^'/,'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(!m) return '';
+  let y = +m[3]; if(y>2400) y -= 543;
+  return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+}
+// รายการเก่าที่ไม่มีสำเนาเต็ม: สร้างกลับจากคอลัมน์ (อ้างตามชื่อหัวตาราง)
+function shClaimFromRows(header, rows, isReport){
+  const get = (r, ...names)=>{ for(const n of names){ const i = header.indexOf(n); if(i>=0 && r[i]!=null && r[i]!=='') return String(r[i]).replace(/^'/,''); } return ''; };
+  const url = v=>{ const m = String(v).match(/^=HYPERLINK\("([^"]*)"/i); return m ? m[1] : ''; };
+  const f = rows[0];
+  const counter = get(f,'Counter Test').match(/^\s*([\d.,]+)\s*(.*)$/);
+  const parts = rows.map(r=>({ partNumber:get(r,'Part number'), partName:get(r,'Part name'), qty:get(r,'จำนวนอะไหล่') })).filter(x=>x.partNumber||x.partName);
+  if(parts.length && counter){ parts[0].countQty = counter[1]; parts[0].countUnit = counter[2] || 'Test'; }
+  const claimant = get(f,'ผู้เคลม','ผู้แจ้ง');
+  const c = { type: isReport?'report':'claim', status:'received', claimant, submitterName: claimant,
+    siteName:get(f,'สถานที่'), category:get(f,'Product'), model:get(f,'รุ่น'), serialNumber:get(f,'S/N'),
+    problem:get(f,'แจ้งอาการเสีย','Error message/อาการเสีย'), parts, attachments:{},
+    problemDate:shDateIso(get(f,'วันที่พบปัญหา')), openDate:shDateIso(get(f,'วันที่ทำเคลม/เปิดเคส')),
+    serviceOrderNo:get(f,'Service Order'), loanSlipNo:get(f,'เลขใบยืม'),
+    techReturnDate:shDateIso(get(f,'ช่างส่งคืน')), mfrReceivedDate:shDateIso(get(f,'ได้รับจากผู้ผลิต')), mfrReturnDate:shDateIso(get(f,'ส่งคืนผู้ผลิต')),
+    closeDate:shDateIso(get(f,'วันที่ได้รับอะไหล่/จบเคส')), note:get(f,'หมายเหตุ'),
+    summaryImageUrl:url(get(f,'รูปสรุปบันทึกเคลม','รูปสรุป')), driveFolderUrl:url(get(f,'ลิงก์โฟลเดอร์ไฟล์แนบใน Drive')) };
+  c.createdAt = Date.parse((c.openDate||c.problemDate||'')+'T09:00:00+07:00') || Date.now();
+  return c;
+}
+async function shRestoreRec(start){
+  if(SHM.busy) return;
+  if(f1CeoRO()){ showToast('🔒 บัญชี CEO ดูข้อมูลได้อย่างเดียว'); return; }
+  const rec = SHM.recs.find(r=>r.start===start), tab = SHM.tabs.find(t=>t.title===SHM.tab); if(!rec||!tab) return;
+  SHM.busy = true; showLoadingOverlay('กำลังอ่านข้อมูลจาก Sheet...');
+  try{
+    const q = "'"+tab.title.replace(/'/g,"''")+"'";
+    const get = async rng=>(await shApi(`${SHM.sheetId}/values/${encodeURIComponent(q+'!'+rng)}?valueRenderOption=FORMULA`)).values||[];
+    const rows = await get(`A${rec.start}:Z${rec.start+rec.count-1}`);
+    if(JSON.stringify((rows[0]||[]).slice(0,8)) !== JSON.stringify(rec.row.slice(0,8))) throw new Error('แถวใน Sheet เปลี่ยนไปแล้ว — เปิดรายการใหม่อีกครั้ง');
+    const snap = await shReadSnapshot(SHM.sheetId, tab.title, rec.start);
+    let c = snap;
+    if(!c){ const header = (await get('1:1'))[0]||[]; c = shClaimFromRows(header, rows, tab.title.indexOf(' - แจ้งปัญหา - ')>=0); c.submittedBy = myUserEmail; }
+    const L = shRecLabel(SHM.kind, rec);
+    hideLoadingOverlay();
+    if(!confirm(`ดึงรายการนี้กลับเข้าแอป?\n${L.head}\n${L.sub}\n\n${snap ? '• ได้ข้อมูลครบทั้งหมด' : '• รายการเก่า: ได้เท่าที่มีใน Sheet\n  (ไม่มีอธิบายปัญหา วิธีแก้ไข เลข Job Count รายชิ้น และวันที่รับแจ้งจริง)'}\n• แถวใน Google Sheet จะถูกเอาออก (ไฟล์ใน Drive ยังอยู่)\n• สถานะในแอป: เสร็จสิ้น (เปลี่ยนได้)`)){ SHM.busy = false; return; }
+    showLoadingOverlay('กำลังดึงกลับเข้าแอป...');
+    await initFirebase(); const sdk = window._firebaseSdk;
+    const id = c.id || ('restored_' + Date.now().toString(36));
+    const data = Object.assign({}, c); delete data.id;
+    try{ await sdk.setDoc(sdk.doc(db,'claims',id), data); }
+    catch(e){
+      if(/permission|insufficient/i.test(String(e && (e.code||e.message)))) throw new Error('สิทธิ์ Firestore ยังไม่อนุญาตให้ Sup สร้างรายการแทนผู้แจ้ง — ต้องเพิ่ม rules ของ claims ก่อน (แถวใน Sheet ยังอยู่ครบ)');
+      throw e;
+    }
+    fsBumpClaimsActivity();
+    DATA.claims = DATA.claims || [];
+    if(!DATA.claims.some(x=>x.id===id)) DATA.claims.push(Object.assign({ id }, data));
+    let rowGone = true;
+    try{ await _deleteSheetRowByGid(await ensureDriveAccess(), SHM.sheetId, tab.gid, rec.start, rec.count); }
+    catch(e){ rowGone = false; console.warn('ลบแถวหลังดึงกลับไม่สำเร็จ', e); }
+    try{ _sheetDoneCountCache = {}; }catch(e){}
+    try{ dxInvalidate(); }catch(e){}
+    try{ renderClaimsView(); }catch(e){}
+    fsWriteLog(`ดึงเคสกลับจาก Sheet "${tab.title}" (${L.head})${snap?'':' · จากคอลัมน์'}`);
+    hideLoadingOverlay(); showToast(rowGone ? '✓ ดึงกลับเข้าแอปแล้ว' : '⚠ ดึงกลับแล้ว แต่แถวใน Sheet ยังอยู่ — ลบแถวในชีตเอง (อย่ากดปุ่มลบในหน้านี้ เพราะจะลบไฟล์ด้วย)');
+    SHM.busy = false; await shLoadCurrent();
+  }catch(e){ hideLoadingOverlay(); SHM.busy = false; showToast('⚠ ดึงกลับไม่สำเร็จ: '+e.message); }
+}
+// กดครั้งเดียว "บันทึกปัญหา": ถามวันที่จบเคส (ใส่วันนี้ให้ แก้ได้) — คืน '' เมื่อยกเลิก
+function claimCloseDialog(def){
+  return new Promise(res=>{
+    const ov = document.createElement('div'); ov.className = 'modal-overlay show'; ov.style.zIndex = '10000';
+    ov.innerHTML = `<div class="modal" style="max-width:380px;"><h3 style="margin:0 0 10px;">บันทึกปัญหานี้และย้ายไป Google Sheet?</h3>
+      <label style="display:block;font-size:12.5px;margin-bottom:4px;">วันที่จบเคส</label><input type="date" id="cc-date" value="${escapeHtml(def)}" style="width:100%;">
+      <p style="font-size:11.5px;color:var(--text-faint);margin:8px 0 0;">ข้อมูลที่พิมพ์ค้างในหน้านี้จะถูกบันทึกด้วย · ไม่ต้องเคลมกับผู้ผลิต</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button class="btn btn-ghost btn-sm" id="cc-no">ยกเลิก</button><button class="btn btn-primary btn-sm" id="cc-yes">ยืนยัน</button></div></div>`;
+    document.body.appendChild(ov);
+    const done = v=>{ ov.remove(); res(v); };
+    ov.querySelector('#cc-no').addEventListener('click', ()=>done(''));
+    ov.querySelector('#cc-yes').addEventListener('click', ()=>{ const v = ov.querySelector('#cc-date').value; if(!v){ showToast('⚠ กรุณาเลือกวันที่จบเคส'); return; } done(v); });
+  });
+}
 async function archiveClaimToSheetAndDelete(c){
   // v12.05 — กันทุกทางเข้า (รวมปุ่ม "ย้ายไป Sheet เดี๋ยวนี้" ของเคสค้าง): เคลมต้องมี "วันที่เคลม" ที่ Sup กรอกก่อนย้ายลงชีต
   { const _miss = claimMissingDates(c); if(_miss.length) throw new Error('ยังไม่ได้กรอกวันที่: '+_miss.join(', ')+' — กรอกในหน้ารายละเอียดเคลมแล้วกด "บันทึกข้อมูลเคลม"'); } // v12.62 — เคลมต้องกรอกวันที่ครบก่อนย้ายลงชีต
@@ -5166,6 +5377,7 @@ async function archiveClaimToSheetAndDelete(c){
     // v8.90 — ถ้าเคยเขียนลง Sheet ไปแล้วแต่ลบเคลมใน Firestore ไม่สำเร็จ (ค้างอยู่) กดซ้ำต้องไม่เพิ่มแถวซ้ำ ข้ามไปลบเคลมเลย
     const alreadyAppended = !!(c.sheetRowIndex && c.sheetSpreadsheetId && c.sheetTabTitle);
     if(alreadyAppended){
+      await shWriteSnapshotChecked(c);
       updateLoadingOverlayText('กำลังลบข้อมูลออกจากแอพ...');
       await fsDeleteClaim(c.id);
       DATA.claims = DATA.claims.filter(x=>x.id!==c.id);
@@ -5189,8 +5401,12 @@ async function archiveClaimToSheetAndDelete(c){
     // formatting รันเฉพาะตอนสร้าง tab ใหม่เท่านั้น (isNewTab=true ใน ensureOwnerSheetTab)
     // 4) บันทึกตำแหน่งแถวแรกลงเคลม (backward compat: เคลมเก่าไม่มี field นี้ ไม่กระทบ)
     if(appendResult.rowIndex){
-      try{ await fsUpdateClaim(c.id, { sheetSpreadsheetId: sheetId, sheetTabTitle: tab.title, sheetRowIndex: appendResult.rowIndex, sheetRowCount: rows.length }); }
+      const pos = { sheetSpreadsheetId: sheetId, sheetTabTitle: tab.title, sheetRowIndex: appendResult.rowIndex, sheetRowCount: rows.length };
+      try{ await fsUpdateClaim(c.id, pos); }
       catch(e){ console.warn('บันทึก sheetRowIndex ลงเคลมไม่สำเร็จ (ไม่กระทบข้อมูลหลัก):', e.message); }
+      Object.assign(c, pos); // กันกดซ้ำแล้วเพิ่มแถวซ้ำ
+      // v12.79 — เก็บสำเนาเต็มก่อนลบออกจากแอป (เก็บไม่สำเร็จ = ยังไม่ลบ กดย้ายซ้ำได้)
+      await shWriteSnapshot(sheetId, tab.title, appendResult.rowIndex, c);
     }
     // 5) ลบออกจาก Firestore
     updateLoadingOverlayText('กำลังลบข้อมูลออกจากแอพ...');
@@ -8409,7 +8625,7 @@ async function fetchAllUserProfiles(force){
   }
   await initFirebase();
   const sdk = window._firebaseSdk;
-  const out = await f1CachedList('userProfiles', async S=>{ const snap = await S.getDocs(S.collection(db,'userProfiles')); const a = []; snap.forEach(d=> a.push({ email: d.id, ...d.data() })); return a; });
+  const out = await f1CachedList('userProfiles', async S=>{ const snap = await S.getDocs(S.collection(db,'userProfiles')); const a = []; snap.forEach(d=> a.push({ ...d.data(), email: d.id })); return a; });
   _profBusy = true; try{ out.forEach(p=> setProfileLabel(p.email, p)); }finally{ _profBusy = false; }
   _profCache = { at: Date.now(), list: out.map(p=>({ ...p })) };
   return out;
@@ -9915,7 +10131,7 @@ async function renderNotifList(){
 
   // เคลมอะไหล่รอดำเนินการ (Sup Product เท่านั้น ไม่รวม Super Admin/Manager) — กดรายการแล้วเปิด detail ได้เลย
   if(isEditor() && !isSuperAdmin() && currentSupIdentity){
-    const pendingMyClaims = myVisibleClaims().filter(c=>c.status==='pending').sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+    const pendingMyClaims = myVisibleClaims().filter(c=>c.status==='pending').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); // v12.78 — วันที่แจ้งใหม่สุดอยู่บน
     if(pendingMyClaims.length>0){
       html += `<h4 style="font-size:12px;margin:0 0 8px;color:var(--amber);">🔧 เคลมอะไหล่รอดำเนินการ (${pendingMyClaims.length})</h4>`;
       html += pendingMyClaims.map(c=>{
@@ -9927,7 +10143,7 @@ async function renderNotifList(){
         return `<div class="admin-row" data-notif-claim-open="${c.id}" style="cursor:pointer;flex-direction:column;align-items:flex-start;">
           <div class="admin-row-main" style="width:100%;justify-content:space-between;">
             <span style="font-size:12.5px;font-weight:600;">${escapeHtml(c.siteName||'-')} · ${escapeHtml(c.model||'-')}${sn}</span>
-            <span style="font-size:11px;color:var(--text-faint);white-space:nowrap;margin-left:8px;">${dateStr}</span>
+            <span style="font-size:11px;color:var(--text-faint);white-space:nowrap;margin-left:8px;">${dateStr ? 'แจ้ง ' + dateStr : ''}</span>
           </div>
           ${c.problem ? `<div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">🔧 ${escapeHtml(c.problem)}</div>` : ''}
           ${partInfo ? `<div style="font-size:11px;color:var(--text-faint);margin-top:2px;">📦 ${partInfo}</div>` : ''}
@@ -14673,7 +14889,7 @@ function openClaimDetail(id){
     <div style="font-size:12px;color:var(--text-faint);margin:10px 0 4px;">วันที่ (Sup กรอกเอง) — ${c.type==='report' ? 'ต้องกรอกวันที่จบเคสก่อนเสร็จสิ้น' : 'ต้องกรอกครบทุกช่องก่อนเสร็จสิ้นและย้ายไป Google Sheet (วันที่ได้รับจากผู้ผลิต = วันที่ได้รับอะไหล่ในชีต)'}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;">${claimDateFieldsOf(c).map((f,i)=>`<div class="meta-item" style="margin:0;"><div class="k">${i+1}. ${f.label}</div><div class="v"><input type="date" id="${f.id}" value="${escapeHtml(claimDateValue(c,f))}" style="width:100%;"></div></div>`).join('')}</div>
     <div class="meta-item"><div class="k">หมายเหตุ</div><div class="v"><textarea id="claim-detail-note" rows="2" placeholder="หมายเหตุ (ถ้ามี)" style="width:100%;resize:vertical;">${escapeHtml(c.note||'')}</textarea></div></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px;"><button class="btn btn-primary btn-sm" id="claim-detail-save-all">บันทึกข้อมูลเคลม</button>${c.type==='report' ? `<button class="btn btn-ghost btn-sm" id="claim-detail-to-claim-btn" title="แจ้งปัญหานี้ต้องเคลมอะไหล่ด้วย — เปลี่ยนประเภทเป็นเคลมอะไหล่ (สถานะ รอเคลม)">🔧 เปลี่ยนเป็นเคลมอะไหล่</button>` : `<button class="btn btn-ghost btn-sm" id="claim-detail-to-report-btn" title="ไม่ต้องเคลมกับผู้ผลิตแล้ว — เปลี่ยนประเภทเป็นแจ้งปัญหา (เก็บข้อมูลอย่างเดียว)">📋 เปลี่ยนเป็นแจ้งปัญหา</button>`}<button class="btn btn-ghost btn-sm" id="claim-detail-archive-btn" title="${c.type==='report' ? 'กรอกวันที่จบเคสแล้วบันทึก จากนั้นกดครั้งเดียว ระบบตั้งสถานะเสร็จสิ้นและย้ายลง Google Sheet' : 'ย้ายได้เมื่อสถานะ เสร็จสิ้น และกรอกวันที่ครบ (บันทึกก่อน)'}">${c.type==='report' ? '🗄️ จบเคส · ย้ายไป Google Sheet' : '🗄️ ย้ายไป Google Sheet'}</button></div>`
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px;"><button class="btn btn-primary btn-sm" id="claim-detail-save-all">บันทึกข้อมูลเคลม</button>${c.type==='report' ? `<button class="btn btn-ghost btn-sm" id="claim-detail-to-claim-btn" title="แจ้งปัญหานี้ต้องเคลมอะไหล่ด้วย — เปลี่ยนประเภทเป็นเคลมอะไหล่ (สถานะ รอเคลม)">🔧 เปลี่ยนเป็นเคลมอะไหล่</button>` : `<button class="btn btn-ghost btn-sm" id="claim-detail-to-report-btn" title="ไม่ต้องเคลมกับผู้ผลิตแล้ว — เปลี่ยนประเภทเป็นแจ้งปัญหา (เก็บข้อมูลอย่างเดียว)">📋 เปลี่ยนเป็นแจ้งปัญหา</button>`}<button class="btn btn-ghost btn-sm" id="claim-detail-archive-btn" title="${c.type==='report' ? 'กดครั้งเดียว: ยืนยันวันที่จบเคส แล้วระบบบันทึกและย้ายลง Google Sheet' : 'ย้ายได้เมื่อสถานะ เสร็จสิ้น และกรอกวันที่ครบ (บันทึกก่อน)'}">${c.type==='report' ? '✅ บันทึกปัญหา (จบเคส)' : '🗄️ ย้ายไป Google Sheet'}</button></div>`
     : `${claimDateFieldsOf(c).filter(f=>claimDateValue(c,f)).map(f=>`<div class="meta-item"><div class="k">${f.label}</div><div class="v">${escapeHtml(dateTh(claimDateValue(c,f)))}</div></div>`).join('')}
     <div class="meta-item"><div class="k">สถานะ</div><div class="v"><span style="color:${st.color};font-weight:600;">${st.label}</span></div></div>
     ${c.note ? `<div class="meta-item"><div class="k">หมายเหตุ</div><div class="v" style="white-space:pre-wrap;">${escapeHtml(c.note)}</div></div>` : ''}`}
@@ -14800,11 +15016,19 @@ function openClaimDetail(id){
         // v12.62 — ปุ่มย้ายแยกต่างหาก: ย้ายได้เฉพาะ "เสร็จสิ้น" + กรอกวันที่ครบแล้วเท่านั้น (ตรวจซ้ำที่นี่และใน archiveClaimToSheetAndDelete)
         const isRep = c.type==='report'; // v12.66 — แจ้งปัญหา: กดครั้งเดียว ระบบตั้งสถานะ "เสร็จสิ้น" ให้เอง (ต้องมีวันที่จบเคสที่บันทึกแล้ว)
         if(!isRep && c.status!=='received' && c.status!=='cancelled'){ showToast('⚠ ยังย้ายไม่ได้ — ต้องตั้งสถานะเป็น "เสร็จสิ้น" ก่อน (และกรอกวันที่ให้ครบ แล้วกดบันทึก)'); return; }
+        if(isRep){ // v12.79 — กดครั้งเดียว: ถามวันที่จบเคส แล้วบันทึกฟอร์ม + ตั้งเสร็จสิ้น + ย้าย
+          const el = $('claim-detail-claimdate');
+          const day = await claimCloseDialog((el && el.value) || closeDateOf(c) || new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}));
+          if(!day) return;
+          if(el) el.value = day;
+          const upd = claimFormCollect(); upd.status = 'received';
+          try{ await fsUpdateClaim(c.id, upd); Object.assign(c, upd); }
+          catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); return; }
+        }
         const miss = claimMissingDates(c);
         if(miss.length){ showToast('⚠ ย้ายไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', ')+' (กรอกแล้วกด "บันทึกข้อมูลเคลม")'); return; }
-        if(!confirm(isRep ? 'จบเคสแจ้งปัญหานี้และย้ายไป Google Sheet?\n\nระบบจะตั้งสถานะ "เสร็จสิ้น" บันทึกข้อมูลลงชีตแท็บ "แจ้งปัญหา" ของผู้ดูแล Product แล้วลบรายการนี้ออกจากแอพ (ย้อนกลับไม่ได้)' : 'ย้ายเคลมนี้ไป Google Sheet?\n\nระบบจะบันทึกข้อมูลลงชีตของผู้ดูแล Product แล้วลบรายการนี้ออกจากแอพ (ย้อนกลับไม่ได้)')) return;
+        if(!isRep && !confirm('ย้ายเคลมนี้ไป Google Sheet?\n\nระบบจะบันทึกข้อมูลลงชีตของผู้ดูแล Product แล้วลบรายการนี้ออกจากแอพ (ย้อนกลับไม่ได้)')) return;
         try{
-          if(isRep && c.status!=='received'){ await fsUpdateClaim(c.id, {status:'received'}); c.status = 'received'; }
           await fsUpsertClaimNotice(c); // บันทึกแจ้งเตือนสถานะสุดท้ายไว้ก่อนย้าย/ลบเคลมหลัก กันแจ้งเตือนหาย
           try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปก่อน archive ไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
           await archiveClaimToSheetAndDelete(c);
@@ -16033,7 +16257,10 @@ function exFmtD(ms){
 }
 function exToInput(ms){ const d = new Date(ms); return d.getFullYear()+'-'+exPad(d.getMonth()+1)+'-'+exPad(d.getDate())+'T'+exPad(d.getHours())+':'+exPad(d.getMinutes()); }
 function exFromInput(v){ const t = v ? new Date(v).getTime() : 0; return isFinite(t) ? t : 0; }
-function exImg(url, sz){ const id = driveFileIdFromUrl(url); return id ? `https://lh3.googleusercontent.com/d/${id}=${sz||'w1000'}` : safeHttpUrl(url); }
+/* v12.75 — รูปข้อสอบที่เพิ่งเลือก: เก็บในเครื่องก่อน อัปโหลดตอนกดบันทึกเท่านั้น (กันไฟล์ซ้ำ/ไฟล์ค้างใน Drive) */
+const EXA_IMG = new Map(); // 'local:<setId>:<hash>' -> { blob, preview, url }
+function exaIsLocalImg(u){ return String(u||'').indexOf('local:') === 0; }
+function exImg(url, sz){ if(exaIsLocalImg(url)){ const it = EXA_IMG.get(url); return it ? it.preview : ''; } const id = driveFileIdFromUrl(url); return id ? `https://lh3.googleusercontent.com/d/${id}=${sz||'w1000'}` : safeHttpUrl(url); }
 /* v10.39 — รูปโหลดไม่ขึ้น: ลองช่องทางสำรองตามลำดับ (lh3 → thumbnail → uc) แล้วค่อยแจ้งผู้ใช้ */
 function exImgFallbacks(src){
   const m = /googleusercontent\.com\/d\/([\w-]+)/.exec(src) || /[?&]id=([\w-]+)/.exec(src); if(!m) return [];
@@ -16254,7 +16481,7 @@ async function examLoadHome(autoResume){
     EX.data = d;
     if(autoResume){
       const r = d.items.find(i=>i.inProgressAttemptId);
-      if(r){ await examResume(r.inProgressAttemptId); return; }
+      if(r && !r.canRestart){ await examResume(r.inProgressAttemptId); return; } // v12.76 — เริ่มใหม่ได้ → ให้ผู้สอบเลือกเองว่าทำต่อหรือเริ่มใหม่
     }
     // ถ้าระหว่างรอผู้ใช้เปิดหน้าอื่นไปแล้ว (เช่นเริ่มสอบ) ไม่เขียนทับ
     if(!warm || root.innerHTML === EX.homeHtml) examRenderHome();
@@ -16318,7 +16545,7 @@ function examRenderHome(){
     groups[k].sort((a,b)=>a.level-b.level || b.openAt-a.openAt).forEach(i=>{
       const last = i.attempts[0], lastW = (i.attempts||[]).find(a=>a.part !== 'practical');
       let action = '';
-      if(i.inProgressAttemptId) action = `<button class="btn btn-primary btn-sm" data-ex="resume" data-id="${exH(i.inProgressAttemptId)}">▶ ทำต่อ</button>`;
+      if(i.inProgressAttemptId) action = `<button class="btn btn-primary btn-sm" data-ex="resume" data-id="${exH(i.inProgressAttemptId)}">▶ ทำต่อ</button>${i.canRestart ? ` <button class="btn btn-ghost btn-sm" data-ex="restart" data-id="${exH(i.inProgressAttemptId)}">↻ เริ่มใหม่</button>` : ''}`;
       else if(i.passed && i.expiresAt && i.expiresAt - exNow() < 60*86400000 && i.isOpen) action = '<span class="ex-hint">ใกล้หมดอายุ — สอบต่ออายุได้หลังหมดอายุ</span>';
       else if(i.passed) action = '';
       else if(i.mixed && i.parts && i.parts.w.state === 'passed') action = '<span class="ex-hint">✅ ผ่านส่วนปรนัย/ข้อเขียนแล้ว — ไม่ต้องสอบซ้ำ (รอผลส่วนปฏิบัติ)</span>';
@@ -16363,6 +16590,19 @@ async function examStart(roundId){
     hideLoadingOverlay();
     examOpenAttempt(r.payload, it);
   }catch(e){ hideLoadingOverlay(); alert('เริ่มสอบไม่ได้: '+e.message); }
+}
+async function examRestart(attemptId){
+  if(EX.restarting) return;
+  const it = EX.data && EX.data.items.find(i=>i.inProgressAttemptId===attemptId);
+  if(!it) return;
+  if(!confirm(`เริ่มสอบ "${it.title}" ใหม่ตั้งแต่ต้น?\nคำตอบที่ทำไว้จะถูกลบทั้งหมด${it.durationMin>0 ? ' และจับเวลาใหม่ '+it.durationMin+' นาที' : ''}\nระบบบันทึกจำนวนครั้งที่เริ่มใหม่ให้ Sup เห็น`)) return;
+  EX.restarting = true; showLoadingOverlay('กำลังเริ่มใหม่...');
+  try{
+    const r = await examApi('restart', { attemptId });
+    examLocalClear(attemptId); hideLoadingOverlay();
+    examOpenAttempt(r.payload, it);
+  }catch(e){ hideLoadingOverlay(); alert('เริ่มใหม่ไม่ได้: '+e.message); }
+  finally{ EX.restarting = false; }
 }
 async function examResume(attemptId){
   showLoadingOverlay('กำลังเปิดข้อสอบที่ค้างอยู่...');
@@ -16558,7 +16798,7 @@ async function examSync(){
   c.syncing = true;
   const snap = JSON.stringify(c.answers);
   try{
-    const r = await examApi('sync', { attemptId:c.p.attemptId, answers:c.answers });
+    const r = await examApi('sync', { attemptId:c.p.attemptId, startedAt:c.p.startedAt, answers:c.answers });
     c.lastSyncAt = Date.now(); c.offline = false;
     if(JSON.stringify(c.answers) === snap) c.dirty = false;
     if(r.status !== 'inprogress' && r.result){ examFinish(r.result); return; }
@@ -16585,7 +16825,7 @@ async function examSubmit(auto){
   try{
     const r = c.practice
       ? await examApi('practiceSubmit', { setId:c.practice.setId, source:c.practice.source, version:c.practice.version, answers:c.answers, expired: !!auto })
-      : await examApi('submit', { attemptId:c.p.attemptId, answers:c.answers });
+      : await examApi('submit', { attemptId:c.p.attemptId, startedAt:c.p.startedAt, answers:c.answers });
     examFinish(r);
   }catch(e){
     c.submitting = false;
@@ -16797,15 +17037,16 @@ async function exaPracticeResume(setId){
   examRenderAttempt();
 }
 function exaPracticeDiscard(setId){
-  if(!confirm('ทิ้งการทดลองที่ค้างอยู่? คำตอบที่ทำไว้จะหาย')) return;
+  const o = exaPracticeSaved(setId);
+  if(!confirm('เริ่มทดลองใหม่ตั้งแต่ต้น? คำตอบที่ทำไว้จะหาย')) return;
   exaPracticeClear(setId);
-  if(EXA.view === 'sets') exaGo('sets'); else if(EXA.set && EXA.set.setId === setId) exaRenderSet(); else exaGo('sets');
+  exaPractice(setId, o && o.practice ? o.practice.source : 'draft');
 }
 function exaPracticeBanner(setId){
   const o = exaPracticeSaved(setId); if(!o) return '';
   const done = o.p.questions.filter(q=>exAnswered(q, (o.answers||{})[q.qid])).length;
   return `<div class="ex-note ex-practice">🧪 <b>มีการทดลองทำข้อสอบค้างอยู่</b> (ตอบแล้ว ${done}/${o.p.questions.length} ข้อ · ${exFmtDT(o.ts)})
-    <div class="ex-act"><button class="btn btn-primary btn-sm" data-ex="pxresume" data-id="${exH(setId)}">▶ ทำต่อ</button><button class="btn btn-ghost btn-sm" data-ex="pxdiscard" data-id="${exH(setId)}">🗑 ทิ้ง</button></div></div>`;
+    <div class="ex-act"><button class="btn btn-primary btn-sm" data-ex="pxresume" data-id="${exH(setId)}">▶ ทำต่อ</button><button class="btn btn-ghost btn-sm" data-ex="pxdiscard" data-id="${exH(setId)}">↻ เริ่มใหม่</button></div></div>`;
 }
 /* ทดลองประเมินข้อปฏิบัติ (Sup/Manager) — แสดงข้อปฏิบัติเหมือนหน้าประเมินจริง กด ผ่าน/ไม่ผ่านเล่นได้ ไม่บันทึกอะไร ไม่ส่งขึ้นระบบ */
 async function exaPracDemoOpen(id){
@@ -17186,6 +17427,7 @@ EXA.cache = {};
 /* ไม่เคลียร์หน้าจอตอนเปลี่ยนหน้า: รายการชุด/รอบที่เคยโหลดแล้วแสดงทันทีแล้วอัปเดตเบื้องหลัง
    หน้าอื่นค้างหน้าเดิมไว้ (จางลง + แถบโหลดบางๆ) จนข้อมูลใหม่มา */
 async function exaGo(view, arg){
+  if(EXA.view === 'set' && EXA.set && EXA.set.setId && !EXA.draftOffer){ exaStash(); exaDraftSave(); EXA.qEdit = null; }
   exaDraftSave(); // เก็บร่างล่าสุดก่อนออกจากหน้าแก้ไขชุดข้อสอบ
   exaPracticeAbandon();
   const root = $('exa-root');
@@ -17300,7 +17542,7 @@ function exaRenderSet(){
   let html = exaTabs() + `<div class="ex-row"><button class="btn btn-ghost btn-sm" data-ex="atab" data-v="sets">← กลับรายการ</button><b>${isNew ? 'สร้างชุดข้อสอบใหม่' : exH(s.title)}</b>${!isNew && exaCourseOf(s) ? ' '+exCourse(exaCourseOf(s)) : ''}
       ${s.latestVersion ? exChip('เผยแพร่ v'+s.latestVersion,'ok') : exChip('ยังไม่เผยแพร่','warn')}</div>
     ${exaDraftBanner()}${isNew ? '' : exaPracticeBanner(s.setId)}
-    ${isNew ? '' : `<div class="subtab-bar ex-settabs"><button class="${tp==='q'?'active':''}" data-ex="settab" data-v="q">📝 ข้อสอบ (${EXA.qs.length}${EXA.pending.length ? '+'+EXA.pending.length : ''})</button><button class="${tp==='settings'?'active':''}" data-ex="settab" data-v="settings">⚙️ ตั้งค่า</button><button class="${tp==='pub'?'active':''}" data-ex="settab" data-v="pub">🚀 เผยแพร่</button></div>`}
+    ${isNew ? '' : `<div class="subtab-bar ex-settabs"><button class="${tp==='q'?'active':''}" data-ex="settab" data-v="q">📝 ข้อสอบ (${EXA.qs.length}${EXA.pending.some(p=>!p.qid) ? '+'+EXA.pending.filter(p=>!p.qid).length : ''})</button><button class="${tp==='settings'?'active':''}" data-ex="settab" data-v="settings">⚙️ ตั้งค่า</button><button class="${tp==='pub'?'active':''}" data-ex="settab" data-v="pub">🚀 เผยแพร่</button></div>`}
     <div class="ex-tabpane" data-pane="settings" ${tabSt('settings')}><div class="panel-block"><h2>ตั้งค่าชุดข้อสอบ</h2><div class="ex-form">
       <label>ชื่อชุดข้อสอบ<input id="exa-s-title" type="text" value="${exH(s.title)}" placeholder="เช่น Maglumi 800 L1: Coordinates"></label>
       <label>ประเภทเครื่อง (Category)${exaCatSelect(s.category)}</label>
@@ -17315,10 +17557,10 @@ function exaRenderSet(){
     </div><div class="ex-row"><button class="btn btn-primary" data-ex="saveset">💾 บันทึกการตั้งค่า</button>${isNew ? '' : `<button class="btn btn-ghost" data-ex="copyset" data-id="${exH(s.setId)}" ${EXA.qs.length?'':'disabled'}>📑 คัดลอกทั้งชุด</button><button class="btn btn-ghost" data-ex="delset" data-id="${exH(s.setId)}">🗑 ลบชุดข้อสอบ</button>`}</div>
       ${isNew ? '' : '<div class="ex-hint">ลบได้เฉพาะชุดที่ยังไม่มีใครสอบและยังไม่ออกใบ Cer · ชุดที่มีผู้สอบแล้วให้ตั้งสถานะ "ซ่อน" แทน</div>'}</div></div>`;
   if(!isNew){
-    html += `<div class="ex-tabpane" data-pane="q" ${tabSt('q')}><div class="panel-block ex-forms ex-workspace ${wsFull ? 'full' : ''}">${wsFull ? `<div class="ex-wsbar"><button class="btn btn-ghost btn-sm" data-ex="atab" data-v="sets">← กลับรายการชุด</button><b>${exH(s.title)}</b>${s.latestVersion ? exChip('เผยแพร่ v'+s.latestVersion,'ok') : exChip('ยังไม่เผยแพร่','warn')}<span class="ex-wsgap"></span><button class="btn btn-ghost btn-sm" data-ex="settab" data-v="settings">⚙️ ตั้งค่า</button><button class="btn btn-ghost btn-sm" data-ex="settab" data-v="pub">🚀 เผยแพร่</button><button class="btn btn-ghost btn-sm btn-min" data-ex="wsfull" data-v="0" title="ออกจากโหมดเต็มจอ">⤡ ย่อ</button></div>` : ''}<div class="ex-row" style="justify-content:space-between"><h2 style="margin:0">รายการข้อ (${EXA.qs.length}${EXA.pending.length ? ' + ยังไม่บันทึก '+EXA.pending.length : ''})</h2><span class="ex-row" style="margin:0;gap:6px"><button class="btn btn-ghost btn-sm" data-ex="copyfrom">📑 คัดลอกจากชุดอื่น</button><button class="btn btn-ghost btn-sm" data-ex="bulk">📋 วางหลายข้อ</button>${wsFull ? '' : '<button class="btn btn-ghost btn-sm" data-ex="wsfull" data-v="1">⤢ เต็มจอ</button>'}<button class="btn btn-primary btn-sm" data-ex="newq">+ เพิ่มข้อ</button></span></div>
+    html += `<div class="ex-tabpane" data-pane="q" ${tabSt('q')}><div class="panel-block ex-forms ex-workspace ${wsFull ? 'full' : ''}">${wsFull ? `<div class="ex-wsbar"><button class="btn btn-ghost btn-sm" data-ex="atab" data-v="sets">← กลับรายการชุด</button><b>${exH(s.title)}</b>${s.latestVersion ? exChip('เผยแพร่ v'+s.latestVersion,'ok') : exChip('ยังไม่เผยแพร่','warn')}<span class="ex-wsgap"></span><button class="btn btn-ghost btn-sm" data-ex="settab" data-v="settings">⚙️ ตั้งค่า</button><button class="btn btn-ghost btn-sm" data-ex="settab" data-v="pub">🚀 เผยแพร่</button><button class="btn btn-ghost btn-sm btn-min" data-ex="wsfull" data-v="0" title="ออกจากโหมดเต็มจอ">⤡ ย่อ</button></div>` : ''}<div class="ex-row" style="justify-content:space-between"><h2 style="margin:0">รายการข้อ (${EXA.qs.length}${EXA.pending.length ? ' · ยังไม่บันทึก '+EXA.pending.length : ''})</h2><span class="ex-row" style="margin:0;gap:6px"><button class="btn btn-ghost btn-sm" data-ex="copyfrom">📑 คัดลอกจากชุดอื่น</button><button class="btn btn-ghost btn-sm" data-ex="bulk">📋 วางหลายข้อ</button>${wsFull ? '' : '<button class="btn btn-ghost btn-sm" data-ex="wsfull" data-v="1">⤢ เต็มจอ</button>'}<button class="btn btn-primary btn-sm" data-ex="newq">+ เพิ่มข้อ</button></span></div>
       ${exaCopyPanelHtml()}
       ${exaPxBar()}
-      ${EXA.pending.length ? `<div class="ex-note ex-pendbar"><b>มี ${EXA.pending.length} ข้อที่ยังไม่บันทึกลงระบบ</b> (อยู่ในเครื่องนี้เท่านั้น ถ้ารีเฟรชหน้าจะหาย)<div class="ex-act"><button class="btn btn-primary" data-ex="saveall">💾 บันทึกทั้งหมด ${EXA.pending.length} ข้อ ในครั้งเดียว</button></div></div>` : ''}
+      ${EXA.pending.length ? `<div class="ex-note ex-pendbar"><b>มี ${EXA.pending.length} ข้อที่ยังไม่บันทึกลงระบบ</b> (อยู่ในเครื่องนี้เท่านั้น ถ้ารีเฟรชหน้า รูปที่เพิ่งเลือกต้องเลือกใหม่)<div class="ex-act"><button class="btn btn-primary" data-ex="saveall">💾 บันทึกทั้งหมด ${EXA.pending.length} ข้อ ในครั้งเดียว</button></div></div>` : ''}
       <div class="ex-split"><div class="ex-split-l"><div class="ex-split-ls">${exaQListHtml()}
       ${EXA.qs.length || EXA.pending.length ? '<div class="ex-hint">ผู้สอบจะเห็นลำดับข้อสุ่มทุกครั้ง (ถ้าแบ่งเป็นบท: เรียงตามบทที่เห็นนี้ แล้วสุ่มเฉพาะภายในบท) ลำดับนี้ใช้เฉพาะตอนแก้ไข</div>' : '<div class="ex-hint">ยังไม่มีข้อสอบ กด "+ เพิ่มข้อ"</div>'}</div>
       ${exaAddBarHtml()}</div><div class="ex-split-r">${exaEditorPaneHtml()}</div></div></div></div>
@@ -17365,7 +17607,9 @@ async function exaPublish(){
   const kindEl = document.querySelector('input[name="exa-kind"]:checked');
   const kind = kindEl ? kindEl.value : 'major';
   const nextV = EXA.set.latestVersion + 1;
-  if(!confirm(`เผยแพร่เป็นเวอร์ชัน v${nextV}${EXA.set.latestVersion ? ' ('+(kind==='major'?'แก้สาระสำคัญ — ผู้ที่ผ่านเวอร์ชันก่อนต้องสอบใหม่':'แก้เล็กน้อย')+')' : ''}?\nเผยแพร่แล้วแก้ไขเวอร์ชันนี้ไม่ได้`)) return;
+  exaStash();
+  if(EXA.pending.length){ exaRenderSet(); alert(`ยังเผยแพร่ไม่ได้: มี ${EXA.pending.length} ข้อที่ยังไม่บันทึก — กด "บันทึกทั้งหมด" ก่อน`); return; }
+  if(!confirm(`เผยแพร่เป็นเวอร์ชัน v${nextV}${EXA.set.latestVersion ? ' ('+(kind==='major'?'แก้สาระสำคัญ — ผู้ที่ผ่านเวอร์ชันก่อนต้องสอบใหม่':'แก้เล็กน้อย')+')' : ''}?\nเผยแพร่แล้วแก้ไขเวอร์ชันนี้ไม่ได้\nรอบสอบที่เริ่มไปแล้วยังใช้เวอร์ชันเดิม`)) return;
   if((EXA.qs||[]).some(q=>q.imageUrl)){
     showLoadingOverlay('กำลังตั้งสิทธิ์รูปให้ผู้สอบเห็น...');
     let sh = null; try{ sh = await exShareImages(EXA.qs, true); }catch(e){ sh = null; } finally { hideLoadingOverlay(); }
@@ -17555,7 +17799,7 @@ function exaQRow(q, n, g, gi, moved, names){
   const opts = `<option value="">ทั่วไป (ไม่ระบุบท)</option>${names.map(c=>`<option value="${exH(c)}" ${c===cur?'selected':''}>${exH(c)}</option>`).join('')}<option value="__new">➕ บทใหม่…</option>`;
   const main = open
     ? `<div class="ex-qitem ex-qopen"><span class="ex-qn">${n}</span><span class="ex-qt"><b>กำลังแก้ข้อนี้</b></span></div>`
-    : `<button class="ex-qitem" data-ex="editq" data-id="${exH(q.qid)}"><span class="ex-qn">${n}</span><span class="ex-qt">${exH(q.text).slice(0,70)}<small>${exH(EX_TYPES[q.type]||q.type)}${q.imageUrl?' · มีรูป':''}</small></span></button>`;
+    : `<button class="ex-qitem" data-ex="editq" data-id="${exH(q.qid)}"><span class="ex-qn">${n}</span><span class="ex-qt">${exH(q.text).slice(0,70)}<small>${exH(EX_TYPES[q.type]||q.type)}${q.imageUrl?' · มีรูป':''}${EXA.pending.some(x=>x.qid===q.qid) ? ' · <b style="color:var(--amber)">แก้แล้ว ยังไม่บันทึก</b>' : ''}</small></span></button>`;
   return `<li class="${open ? 'ex-qcard open':'ex-qcard'} ${moved===q.qid?'ex-moved':''}" data-qid="${exH(q.qid)}"><span class="ex-grip" data-ex="drag" title="ลากเพื่อย้าย" aria-label="ลากเพื่อย้ายข้อ">⠿</span>${main}
     <span class="ex-mv"><button class="btn btn-ghost btn-sm" data-ex="qmv" data-id="${exH(q.qid)}" data-dir="-1" ${first?'disabled':''}>▲</button><button class="btn btn-ghost btn-sm" data-ex="qmv" data-id="${exH(q.qid)}" data-dir="1" ${last?'disabled':''}>▼</button></span>
     <select class="ex-qchap" data-ex="qchap" data-id="${exH(q.qid)}" aria-label="บทของข้อนี้">${opts}</select></li>`;
@@ -17576,7 +17820,7 @@ function exaQListHtml(){
     html += '<ol class="ex-qlist">' + g.qs.map((q,gi)=>exaQRow(q, hasCh ? (ci+1)+'.'+(gi+1) : (groups.slice(0,ci).reduce((a,x)=>a+x.qs.length,0)+gi+1), g, gi, moved, names)).join('') + '</ol>';
     if(d && d.qid && g.qs.some(q=>q.qid===d.qid) && !EXA.bulk) editorPlaced = true;
   });
-  const pend = EXA.pending.map(q=>{
+  const pend = EXA.pending.filter(q=>!q.qid).map(q=>{
     const open = !!(d && !EXA.bulk && d.pid === q.pid && !d.qid);
     if(open) editorPlaced = true;
     return `<li class="ex-pend ex-qcard ${open?'open':''}"><button class="ex-qitem" data-ex="editp" data-p="${exH(q.pid)}"><span class="ex-qn">+</span><span class="ex-qt">${exH(q.text).slice(0,70)}<small>${exH(EX_TYPES[q.type]||q.type)}${q.chapter?' · บท '+exH(q.chapter):''} · <b style="color:var(--amber)">ยังไม่บันทึก</b></small></span></button><span class="ex-mv"><button class="btn btn-ghost btn-sm" data-ex="duppend" data-p="${exH(q.pid)}" aria-label="ทำสำเนา" title="ทำสำเนา">📑</button><button class="btn btn-ghost btn-sm" data-ex="delp" data-p="${exH(q.pid)}" aria-label="เอาออก">🗑</button></span></li>`;
@@ -17701,6 +17945,7 @@ function exaApplyOrder(groups, movedQid){
   EXA.qs.forEach(q=>{ q.order = pos[q.qid]; });
   EXA.qs.sort((a,b)=>a.order-b.order);
   exaReadQForm();
+  if(movedQid && movedQid in chapters) EXA.pending.concat(EXA.qEdit ? [EXA.qEdit] : []).forEach(p=>{ if(p.qid===movedQid) p.chapter = chapters[movedQid]; });
   const y = window.scrollY;
   EXA.moved = movedQid || '';
   exaRenderSet();
@@ -17743,6 +17988,7 @@ function exaShowErr(msg){
   if(!EXA.errBound){ EXA.errBound = true; document.addEventListener('input', ev=>{ if(EXA.qErr && ev.target && ev.target.closest && ev.target.closest('#exa-qeditor')) exaClearErr(); }); document.addEventListener('change', ev=>{ if(EXA.qErr && ev.target && ev.target.closest && ev.target.closest('#exa-qeditor')) exaClearErr(); }); }
 }
 function exaCheckDraft(d){ // ตรวจเบื้องต้นฝั่งเครื่อง (ตัวเต็มตรวจที่เซิร์ฟเวอร์) — ทุกข้อต้องมีเฉลย
+  if(d.lostImg && d.lostImg.some(x=>x==='q' ? !d.imageUrl : !(((d.choices||[])[x])||{}).img)) return 'รูปที่เลือกไว้ยังไม่ได้บันทึกและหายตอนรีเฟรช — เลือกรูปใหม่ (หรือกด "เอารูปออก" ถ้าไม่ใช้)';
   if(!String(d.text||'').trim()) return 'กรุณากรอกโจทย์';
   const t = d.type, filled = x=>!!String(x||'').trim();
   if(t==='mcq' || t==='multi'){
@@ -17779,15 +18025,22 @@ function exaKeepDraft(){
   showToast('✓ เก็บไว้แล้ว ('+EXA.pending.length+' ข้อรอบันทึก) — พิมพ์ข้อถัดไปได้เลย');
 }
 async function exaSaveAll(){
+  if(EXA.saving) return; EXA.saving = true; // กดรัวๆ ทำงานรอบเดียว
+  try{ await exaSaveAll_(); } finally { EXA.saving = false; }
+}
+async function exaSaveAll_(){
   exaReadQForm();
   const cur = EXA.qEdit;
   let list = EXA.pending.slice();
-  if(cur && !cur.qid){ // ข้อที่เปิดค้างอยู่ (ใหม่) — รวมไปด้วยถ้ามีโจทย์
-    if(String(cur.text||'').trim()){ if(cur.pid){ const i = list.findIndex(x=>x.pid===cur.pid); if(i>=0) list[i] = cur; else list.push(cur); } else list.push(cur); }
+  if(cur){ // ข้อที่เปิดค้างอยู่ — ข้อใหม่รวมถ้ามีโจทย์ · ข้อเดิมรวมถ้ามีการแก้
+    const i = list.findIndex(x=>cur.qid ? x.qid===cur.qid : (!!cur.pid && x.pid===cur.pid));
+    if(cur.qid ? exaDirtyEdit(cur) : !!String(cur.text||'').trim()){ if(i>=0) list[i] = cur; else list.push(cur); }
+    else if(cur.qid && i>=0) list.splice(i,1);
   }
   if(!list.length){ alert('ยังไม่มีข้อที่จะบันทึก'); return; }
   for(let i=0;i<list.length;i++){ const er = exaCheckDraft(list[i]); if(er){ const msg = 'ข้อ "'+String(list[i].text||'').slice(0,40)+'" — '+er; if(list[i].pid && list[i]!==cur){ EXA.bulk = false; EXA.qEdit = list[i]; EXA.qErr = msg; EXA.scrollEdit = true; exaRenderSet(); } else exaShowErr(msg); return; } }
   const savedEdit = cur;
+  try{ await exaResolveImages(list); }catch(e){ alert('ยังไม่ได้บันทึก — '+e.message+'\n(ข้อที่แก้ยังอยู่ในหน้านี้ กดบันทึกใหม่ได้ รูปที่อัปแล้วจะไม่อัปซ้ำ)'); if(EXA.qEdit) exaRefreshEditor(); return; }
   const prev = EXA.qEdit; EXA.qEdit = null;
   const payload = [];
   try{ list.forEach(d=>{ EXA.qEdit = d; payload.push(exaBuildQuestion()); }); } finally { EXA.qEdit = prev; }
@@ -17798,7 +18051,7 @@ async function exaSaveAll(){
     exaMergeSaved(r.questions);
     hideLoadingOverlay(); exaRenderSet();
     showToast('✓ บันทึก '+r.questions.length+' ข้อแล้ว (ร่าง — ต้องกดเผยแพร่ผู้สอบจึงจะเห็น)');
-  }catch(e){ hideLoadingOverlay(); EXA.qEdit = savedEdit; if($('exa-qeditor')) exaShowErr('บันทึกไม่สำเร็จ: '+e.message+' (ข้อที่ยังไม่บันทึกยังอยู่ในหน้านี้ แก้แล้วกดบันทึกใหม่ได้)'); else alert('บันทึกไม่สำเร็จ: '+e.message); }
+  }catch(e){ hideLoadingOverlay(); EXA.qEdit = savedEdit; if(EXA.qEdit && $('exa-qeditor')) exaShowErr('บันทึกไม่สำเร็จ: '+e.message+' (ข้อที่ยังไม่บันทึกยังอยู่ในหน้านี้ แก้แล้วกดบันทึกใหม่ได้)'); alert('บันทึกไม่สำเร็จ: '+e.message); }
 }
 function exaMergeSaved(qs){
   (qs||[]).forEach(q=>{ const i = EXA.qs.findIndex(x=>x.qid===q.qid); if(i>=0) EXA.qs[i] = q; else EXA.qs.push(q); });
@@ -17857,14 +18110,21 @@ function exaBuildQuestion(){ // draft → รูปแบบที่ส่ง�
   return out;
 }
 async function exaSaveQ(){
+  if(EXA.saving) return; EXA.saving = true;
+  try{ await exaSaveQ_(); } finally { EXA.saving = false; }
+}
+async function exaSaveQ_(){
   exaReadQForm();
   { const er = exaCheckDraft(EXA.qEdit); if(er){ exaShowErr(er); return; } }
+  const qid = EXA.qEdit.qid;
+  try{ await exaResolveImages([EXA.qEdit]); }catch(e){ exaRefreshEditor(); exaShowErr('ยังไม่ได้บันทึก: '+e.message); alert('ยังไม่ได้บันทึก — '+e.message); return; }
   showLoadingOverlay('กำลังบันทึกข้อสอบ...');
   try{
     const r = await examApi('adminSaveQuestion', { setId:EXA.set.setId, question:exaBuildQuestion() });
     hideLoadingOverlay(); showToast('✓ บันทึกข้อสอบแล้ว (ร่าง — ต้องกดเผยแพร่ผู้สอบจึงจะเห็น)');
-    if(r && r.question){ exaMergeSaved([r.question]); EXA.qEdit = null; exaRenderSet(); } else await exaGo('set', EXA.set.setId);
-  }catch(e){ hideLoadingOverlay(); exaShowErr('บันทึกไม่สำเร็จ: '+e.message); }
+    if(qid) EXA.pending = EXA.pending.filter(x=>x.qid!==qid);
+    if(r && r.question){ exaMergeSaved([r.question]); EXA.qEdit = null; exaRenderSet(); } else { EXA.qEdit = null; await exaGo('set', EXA.set.setId); }
+  }catch(e){ hideLoadingOverlay(); exaShowErr('บันทึกไม่สำเร็จ: '+e.message); alert('บันทึกไม่สำเร็จ: '+e.message); }
 }
 /* ---------- ขอสิทธิ์ Google Drive ด้วยปุ่มที่ผู้ใช้กดเอง (เบราว์เซอร์บล็อกป๊อปอัปถ้าไม่ได้มาจากการกด เช่น หลังเลือกไฟล์) ---------- */
 function exDriveReady(){ try{ return !!((driveAccessToken && Date.now() < driveTokenExpiry - 3*60*1000) || (!driveAccessToken && driveTokenRestore())); }catch(e){ return false; } }
@@ -17882,32 +18142,88 @@ function exEnsureDrive(){
     };
   });
 }
-async function exaUploadImage(file){
-  if(!file) return '';
+async function exaStageImage(file){ // เลือกรูป = แค่บีบอัดและพรีวิว ยังไม่อัปโหลด
+  const comp = await compressImage(file); const blob = comp.blob || file;
+  let hash = '';
+  try{ const h = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()); hash = Array.from(new Uint8Array(h)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32); }
+  catch(e){ hash = exaNewPid(); }
+  const key = 'local:' + EXA.set.setId + ':' + hash; // รูปเดิมในชุดเดิม = คีย์เดิม → อัปโหลดครั้งเดียว
+  if(!EXA_IMG.has(key)) EXA_IMG.set(key, { blob, preview:URL.createObjectURL(blob), url:'' });
+  return EXA_IMG.get(key).url || key;
+}
+async function exaUploadBlob(blob){
+  const exams = await driveFindOrCreateFolder('Exams', DRIVE_ROOT_FOLDER_ID);
+  const sub = await driveFindOrCreateFolder(sanitizeFolderName(EXA.set.title || 'ข้อสอบ'), exams);
+  const url = await driveUploadLargeFile(blob, 'q_'+Date.now()+'.jpg', sub);
+  let sh = { fail:1 };
+  for(let i = 0; i < 3 && sh.fail; i++){ try{ sh = await exShareImages([{ imageUrl:url }], true); }catch(e){ sh = { fail:1 }; } if(sh.fail) await new Promise(r=>setTimeout(r, 600*(i+1))); }
+  if(sh.fail){ try{ await driveDeleteFile(driveFileIdFromUrl(url)); }catch(_){} throw new Error('ตั้งสิทธิ์ให้ผู้สอบเห็นรูปไม่สำเร็จ (ลอง 3 ครั้ง)'); }
+  return url;
+}
+function exaImgRefs(d){ // ตำแหน่งรูปที่ยังไม่อัปโหลดของข้อหนึ่ง
+  const out = []; if(!d) return out;
+  if(exaIsLocalImg(d.imageUrl)) out.push([d, 'imageUrl']);
+  if(d.type==='mcq' || d.type==='multi') (d.choices||[]).forEach(c=>{ if(c && exaIsLocalImg(c.img)) out.push([c, 'img']); });
+  return out;
+}
+async function exaResolveImages(list){ // อัปโหลดเฉพาะรูปที่ยังใช้จริง ก่อนส่งบันทึก · สำเร็จแล้วจำลิงก์ไว้ กดบันทึกซ้ำจะไม่อัปใหม่
+  const keys = new Map();
+  list.forEach(d=>exaImgRefs(d).forEach(([o,k])=>{ if(!keys.has(o[k])) keys.set(o[k], d); }));
+  if(!keys.size) return;
   if(!(await exEnsureDrive())) throw new Error('ยังไม่ได้เชื่อมต่อ Google Drive');
-  showLoadingOverlay('กำลังอัปโหลดรูป...');
-  try{
-    const comp = await compressImage(file);
-    const exams = await driveFindOrCreateFolder('Exams', DRIVE_ROOT_FOLDER_ID);
-    const sub = await driveFindOrCreateFolder(sanitizeFolderName(EXA.set.title || 'ข้อสอบ'), exams);
-    const url = await driveUploadLargeFile(comp.blob || file, 'q_'+Date.now()+'.jpg', sub);
-    let sh = { fail:1 };
-    for(let i = 0; i < 3 && sh.fail; i++){ try{ sh = await exShareImages([{ imageUrl:url }], true); }catch(e){ sh = { fail:1 }; } if(sh.fail) await new Promise(r=>setTimeout(r, 600*(i+1))); }
-    if(sh.fail){ try{ await driveDeleteFile(driveFileIdFromUrl(url)); }catch(_){} }
-    if(sh.fail) throw new Error('ตั้งสิทธิ์ให้ผู้สอบเห็นรูปไม่สำเร็จ (ลอง 3 ครั้ง) — ตรวจอินเทอร์เน็ต/สิทธิ์ Drive แล้วอัปโหลดใหม่');
-    return url;
-  } finally { hideLoadingOverlay(); }
+  let n = 0;
+  for(const [key, d] of keys){
+    n++;
+    const name = 'ข้อ "' + String(d.text||'').slice(0,40) + '"';
+    const it = EXA_IMG.get(key);
+    if(!it) throw new Error(name + ' — รูปที่เลือกไว้หายไป เลือกรูปใหม่');
+    if(!it.url){
+      showLoadingOverlay(`กำลังอัปโหลดรูป ${n}/${keys.size}...`);
+      try{ it.url = await exaUploadBlob(it.blob); }
+      catch(e){ throw new Error(name + ' อัปโหลดรูปไม่สำเร็จ: ' + e.message); }
+      finally { hideLoadingOverlay(); }
+    }
+    list.concat(EXA.pending, EXA.qEdit ? [EXA.qEdit] : []).forEach(x=>exaImgRefs(x).forEach(([o,k])=>{ if(o[k] === key) o[k] = it.url; }));
+  }
+  exaDraftSave();
 }
 function exaPickImage(cb){
   const f = $('exa-file'); if(!f) return;
   f.value = '';
   f.onchange = async ()=>{
     const file = f.files && f.files[0]; if(!file) return;
-    try{ const url = await exaUploadImage(file); cb(url); }
-    catch(e){ alert('อัปโหลดรูปไม่สำเร็จ: '+e.message); }
+    try{ cb(await exaStageImage(file)); }
+    catch(e){ alert('เลือกรูปไม่สำเร็จ: '+e.message); }
   };
   f.click();
 }
+function exaLostDone(spot){ const d = EXA.qEdit; if(d && d.lostImg) d.lostImg = d.lostImg.filter(x=>x !== spot); }
+function exaDraftStrip(d){ // ร่างในเครื่องเก็บไฟล์รูปไม่ได้ → จำว่าช่องไหนต้องเลือกใหม่ (ห้ามบันทึกทับเป็นค่าว่าง)
+  if(!exaImgRefs(d).length) return d;
+  const c = JSON.parse(JSON.stringify(d)); const lost = new Set(c.lostImg || []);
+  if(exaIsLocalImg(c.imageUrl)){ c.imageUrl = ''; lost.add('q'); }
+  (c.choices||[]).forEach((ch,i)=>{ if(ch && exaIsLocalImg(ch.img)){ ch.img = ''; lost.add(i); } });
+  c.lostImg = Array.from(lost); return c;
+}
+/* v12.75 — ข้อเดิมที่แก้แล้วยังไม่บันทึก เข้าคิวเดียวกับข้อใหม่ (กดไปข้ออื่นแล้วการแก้ไม่หาย) */
+function exaDirtyEdit(d){
+  if(!d || !d.qid) return false;
+  const q = (EXA.qs||[]).find(x=>x.qid===d.qid); if(!q) return false;
+  if(d.lostImg && d.lostImg.length) return true;
+  try{ return JSON.stringify(exaBuildQuestionOf(d)) !== JSON.stringify(exaBuildQuestionOf(exaDraftFromQuestion(q))); }catch(e){ return true; }
+}
+function exaStash(){
+  if(!EXA.qEdit || EXA.bulk) return;
+  exaReadQForm(); const d = EXA.qEdit;
+  const i = EXA.pending.findIndex(x=>d.qid ? x.qid===d.qid : (!!d.pid && x.pid===d.pid));
+  const keep = d.qid ? exaDirtyEdit(d) : (!!d.pid || exaDraftHasContent(d));
+  if(!keep){ if(d.qid && i >= 0) EXA.pending.splice(i,1); return; }
+  if(!d.pid) d.pid = exaNewPid();
+  if(i >= 0) EXA.pending[i] = d; else EXA.pending.push(d);
+}
+window.addEventListener('beforeunload', e=>{
+  try{ if((EXA.pending||[]).concat(EXA.qEdit ? [EXA.qEdit] : []).some(d=>exaImgRefs(d).length)){ e.preventDefault(); e.returnValue = ''; } }catch(_){}
+});
 
 /* ===== TEST-PURGE:BEGIN (ปุ่มล้างข้อมูลทดสอบ — ทดสอบเสร็จให้ลบทั้งก้อนนี้ + บรรทัดที่มีคำว่า TEST-PURGE ทิ้ง) ===== */
 function exaPurgePanelHtml(){
@@ -18064,8 +18380,9 @@ async function exaSaveRound(){
 
 /* ---------- สรุปผลรอบสอบ + ออก Cer ---------- */
 function exAdminAttempts(x){
-  if(!x.attemptCount) return '0';
-  return `<details class="ex-attlist"><summary><b>${x.attemptCount}</b> ครั้ง</summary>${(x.attempts||[]).map(a=>`<div class="ex-hint">ครั้งที่ ${a.no} · ${exFmtDT(a.submittedAt||a.startedAt)} · ${a.status==='grading' ? 'รอตรวจข้อเขียน' : a.scorePct+'% '+(a.passed?'✓ ผ่าน':'✗ ไม่ผ่าน')}${a.status==='expired' ? ' (หมดเวลา)' : ''} · v${a.version}</div>`).join('')}</details>`;
+  const rs = x.restarts ? `<div class="ex-hint ex-warn">↻ เริ่มใหม่ ${x.restarts} ครั้ง</div>` : '';
+  if(!x.attemptCount) return '0' + rs;
+  return rs + `<details class="ex-attlist"><summary><b>${x.attemptCount}</b> ครั้ง</summary>${(x.attempts||[]).map(a=>`<div class="ex-hint">ครั้งที่ ${a.no} · ${exFmtDT(a.submittedAt||a.startedAt)} · ${a.status==='grading' ? 'รอตรวจข้อเขียน' : a.scorePct+'% '+(a.passed?'✓ ผ่าน':'✗ ไม่ผ่าน')}${a.status==='expired' ? ' (หมดเวลา)' : ''} · v${a.version}</div>`).join('')}</details>`;
 }
 const EX_STATUS = { passed:['ผ่าน','ok'], failed:['ไม่ผ่าน','bad'], retake:['ต้องสอบใหม่','warn'], inprogress:['กำลังสอบ','acc'], none:['ยังไม่สอบ',''], grading:['รอ Sup ตรวจ','warn'], pracwait:['รอประเมินปฏิบัติ','warn'], pracready:['ปฏิบัติครบ — รอสอบในแอพ','acc'], partial:['ผ่านบางส่วน','warn'] };
 function exaPartFieldsHtml(p, v){ // p = 's' | 'r' · v = {passPercent, wPass, pPass, pracMin}
@@ -18331,13 +18648,14 @@ function exaCloseEditor(){
     let dirty = false;
     if(d.qid){ const q = EXA.qs.find(x=>x.qid===d.qid); try{ dirty = !!q && JSON.stringify(exaBuildQuestion()) !== JSON.stringify(exaBuildQuestionOf(exaDraftFromQuestion(q))); }catch(e){ dirty = false; } }
     else if(!d.pid) dirty = exaDraftHasContent(d);
-    if(dirty && !confirm('ข้อนี้มีการแก้ไขที่ยังไม่ได้บันทึก — ปิดโดยไม่บันทึก?')) return;
+    if((dirty || (d.qid && d.lostImg && d.lostImg.length)) && !confirm('ข้อนี้มีการแก้ไขที่ยังไม่ได้บันทึก — ทิ้งการแก้ไขและปิด?')) return;
+    if(d.qid) EXA.pending = EXA.pending.filter(x=>x.qid!==d.qid);
   }
   EXA.qEdit = null; exaDraftSave(); exaRenderSet();
 }
 function exaBuildQuestionOf(d){ const prev = EXA.qEdit; EXA.qEdit = d; try{ return exaBuildQuestion(); } finally { EXA.qEdit = prev; } }
 function exaDupQuestion(){
-  exaReadQForm(); const d = EXA.qEdit; if(!d) return;
+  exaStash(); const d = EXA.qEdit; if(!d) return;
   if(!d.qid && String(d.text||'').trim()){ // ข้อร่างที่ยังไม่บันทึก: เก็บต้นฉบับเข้ารายการรอบันทึกก่อน ไม่ให้หายตอนเปิดสำเนา
     if(!d.pid) d.pid = exaNewPid();
     const i = EXA.pending.findIndex(x=>x.pid===d.pid); if(i >= 0) EXA.pending[i] = d; else EXA.pending.push(d);
@@ -18438,8 +18756,8 @@ function exaDraftSave(){
     if(EXA.draftOffer) return; // ยังไม่ได้ตัดสินใจกู้คืน/ทิ้ง — ห้ามเขียนทับร่างเดิม
     exaReadQForm();
     const key = exaDraftKey(EXA.set.setId);
-    const pend = (EXA.pending||[]).filter(exaDraftHasContent);
-    const cur = exaDraftHasContent(EXA.qEdit) ? EXA.qEdit : null;
+    const pend = (EXA.pending||[]).filter(exaDraftHasContent).map(exaDraftStrip);
+    const cur = exaDraftHasContent(EXA.qEdit) ? exaDraftStrip(EXA.qEdit) : null;
     if(!pend.length && !cur){ localStorage.removeItem(key); return; }
     localStorage.setItem(key, JSON.stringify({ ts:Date.now(), pending:pend, qEdit:cur }));
   }catch(e){ /* พื้นที่เต็ม/ปิดการเก็บข้อมูล — ข้ามเงียบๆ */ }
@@ -18467,18 +18785,19 @@ function exaDraftBanner(){
   const n = o.pending.length + (o.qEdit ? 1 : 0);
   return `<div class="ex-note ex-pendbar"><b>💾 พบร่างข้อสอบที่ยังไม่ได้บันทึกขึ้นระบบ</b> (${n} ข้อ${o.qEdit ? ' รวมข้อที่กำลังพิมพ์ค้างไว้' : ''} · เก็บไว้เมื่อ ${exFmtDT(o.ts)})
     <div class="ex-hint">เกิดจากรีเฟรช ปิดหน้า หรือเน็ตหลุดก่อนกดบันทึก — ร่างอยู่ในเครื่องนี้เท่านั้น</div>
-    <div class="ex-act"><button class="btn btn-primary btn-sm" data-ex="draftrestore">↩ กู้คืนร่าง</button><button class="btn btn-ghost btn-sm" data-ex="draftdiscard">🗑 ทิ้งร่าง</button></div></div>`;
+    <div class="ex-act"><button class="btn btn-primary btn-sm" data-ex="draftrestore">▶ ทำต่อ</button><button class="btn btn-ghost btn-sm" data-ex="draftdiscard">↻ เริ่มใหม่</button></div></div>`;
 }
 function exaDraftRestore(){
   const o = EXA.draftOffer; if(!o) return;
   EXA.pending = o.pending; EXA.pendSet = EXA.set.setId;
   EXA.qEdit = o.qEdit ? Object.assign(exaNewDraft(o.qEdit.type), o.qEdit) : null;
   if(EXA.qEdit && EXA.qEdit.qid && !EXA.qs.some(x=>x.qid===EXA.qEdit.qid)) EXA.qEdit.qid = ''; // ข้อเดิมถูกลบไปแล้ว → เป็นข้อใหม่
+  EXA.pending.forEach(p=>{ if(p.qid && !EXA.qs.some(x=>x.qid===p.qid)) p.qid = ''; });
   if(EXA.qEdit && !EXA.qEdit.qid && !EXA.qEdit.pid) EXA.qEdit.pid = exaNewPid();
-  EXA.draftOffer = null; exaRenderSet(); showToast('✓ กู้คืนร่างแล้ว — ตรวจแล้วกด "บันทึกทั้งหมด"');
+  EXA.draftOffer = null; exaRenderSet(); showToast('✓ นำข้อที่แก้ค้างกลับมาแล้ว — ตรวจแล้วกด "บันทึกทั้งหมด"');
 }
 function exaDraftDiscard(){
-  if(!confirm('ทิ้งร่างที่เก็บไว้ในเครื่อง? กู้คืนไม่ได้')) return;
+  if(!confirm('เริ่มใหม่? การแก้ที่ค้างในเครื่องจะถูกทิ้ง (ข้อที่บันทึกแล้วยังอยู่) กู้คืนไม่ได้')) return;
   try{ localStorage.removeItem(exaDraftKey(EXA.set.setId)); }catch(e){}
   EXA.draftOffer = null; exaRenderSet();
 }
@@ -18516,6 +18835,7 @@ function exOnEvent(e){
     if(act==='reload'){ examLoadHome(true); return; }
     if(act==='start'){ examStart(id); return; }
     if(act==='resume'){ examResume(id); return; }
+    if(act==='restart'){ examRestart(id); return; }
     if(act==='home'){ EX.cur = null; examLoadHome(false); return; }
     if(act==='retry'){ (async()=>{ EX.cur = null; await examLoadHome(false); examStart(id); })(); return; }
     if(act==='prev' && c){ if(c.idx>0){ c.idx--; examLocalSave(); examRenderQuestion(); } return; }
@@ -18621,30 +18941,30 @@ function exOnEvent(e){
       case 'certsample': exaCertSample(); return;
       case 'certname': exaCertSample(t.getAttribute('data-n')); return;
       case 'sigdel': exaSigDel(); return;
-      case 'newq': { EXA.qErr = ''; exaReadQForm(); const ch = EXA.qEdit ? (EXA.qEdit.chapter||'') : ''; EXA.bulk = false; EXA.qEdit = exaNewDraft('mcq'); EXA.qEdit.chapter = ch || (EXA.qs.length ? (EXA.qs[EXA.qs.length-1].chapter||'') : ''); EXA.scrollEdit = true; exaRenderSet(); return; }
-      case 'editq': { EXA.qErr = ''; const q = EXA.qs.find(x=>x.qid===id); if(q){ exaReadQForm(); EXA.bulk = false; EXA.qEdit = exaDraftFromQuestion(q); EXA.scrollEdit = true; exaRenderSet(); } return; }
+      case 'newq': { EXA.qErr = ''; exaStash(); const ch = EXA.qEdit ? (EXA.qEdit.chapter||'') : ''; EXA.bulk = false; EXA.qEdit = exaNewDraft('mcq'); EXA.qEdit.chapter = ch || (EXA.qs.length ? (EXA.qs[EXA.qs.length-1].chapter||'') : ''); EXA.scrollEdit = true; exaRenderSet(); return; }
+      case 'editq': { EXA.qErr = ''; const q = EXA.qs.find(x=>x.qid===id); if(q){ exaStash(); EXA.bulk = false; EXA.qEdit = EXA.pending.find(x=>x.qid===id) || exaDraftFromQuestion(q); EXA.scrollEdit = true; exaRenderSet(); } return; }
       case 'qclose': exaCloseEditor(); return;
       case 'qmv': exaMoveQ(id, Number(t.getAttribute('data-dir'))); return;
       case 'chren': exaRenameChapter(t.getAttribute('data-ch')); return;
       case 'chapmv': exaMoveChapter(t.getAttribute('data-ch'), Number(t.getAttribute('data-dir'))); return;
       case 'delq': if(EXA.qEdit && EXA.qEdit.qid && confirm('ลบข้อนี้ออกจากร่าง? (เวอร์ชันที่เผยแพร่แล้วไม่ได้รับผลกระทบ)')){
-        { const qid = EXA.qEdit.qid; showLoadingOverlay('กำลังลบ...'); examApi('adminDeleteQuestion', { setId:EXA.set.setId, qid }).then(()=>{ hideLoadingOverlay(); EXA.qs = EXA.qs.filter(x=>x.qid!==qid); if(EXA.set) EXA.set.qCount = EXA.qs.length; EXA.qEdit = null; exaRenderSet(); }).catch(er=>{ hideLoadingOverlay(); alert(er.message); }); } } return;
+        { const qid = EXA.qEdit.qid; showLoadingOverlay('กำลังลบ...'); examApi('adminDeleteQuestion', { setId:EXA.set.setId, qid }).then(()=>{ hideLoadingOverlay(); EXA.qs = EXA.qs.filter(x=>x.qid!==qid); EXA.pending = EXA.pending.filter(x=>x.qid!==qid); if(EXA.set) EXA.set.qCount = EXA.qs.length; EXA.qEdit = null; exaRenderSet(); }).catch(er=>{ hideLoadingOverlay(); alert(er.message); }); } } return;
       case 'saveq': exaSaveQ(); return;
       case 'qkeep': exaKeepDraft(); return;
       case 'saveall': exaSaveAll(); return;
-      case 'bulk': exaReadQForm(); EXA.bulk = true; EXA.scrollEdit = true; exaRenderSet(); return;
+      case 'bulk': exaStash(); EXA.bulk = true; EXA.scrollEdit = true; exaRenderSet(); return;
       case 'bulkclose': EXA.bulk = false; exaRenderSet(); return;
       case 'bulkparse': { const r = exaParseBulk($('exa-bulk').value); if(!r.drafts.length && !r.skipped.length){ alert('ยังไม่ได้วางข้อสอบ'); return; }
         { const bc = exaReadChPicker('exa-bulk-chsel','exa-bulk-chapter'); r.drafts.forEach(d=>{ d.chapter = bc; EXA.pending.push(d); }); } EXA.bulk = false; if(r.drafts.length) EXA.qEdit = null; exaRenderSet();
         if(r.skipped.length) alert('เพิ่ม '+r.drafts.length+' ข้อ · ข้าม '+r.skipped.length+' ข้อ:\n'+r.skipped.slice(0,12).join('\n')); else showToast('✓ แปลงได้ '+r.drafts.length+' ข้อ — ตรวจแล้วกด "บันทึกทั้งหมด"'); return; }
-      case 'editp': { EXA.qErr = ''; exaReadQForm(); const q = EXA.pending.find(x=>x.pid===t.getAttribute('data-p')); if(q){ EXA.bulk = false; EXA.qEdit = q; EXA.scrollEdit = true; exaRenderSet(); } return; }
+      case 'editp': { EXA.qErr = ''; exaStash(); const q = EXA.pending.find(x=>x.pid===t.getAttribute('data-p')); if(q){ EXA.bulk = false; EXA.qEdit = q; EXA.scrollEdit = true; exaRenderSet(); } return; }
       case 'delp': { const pid = t.getAttribute('data-p'); EXA.pending = EXA.pending.filter(x=>x.pid!==pid); if(EXA.qEdit && EXA.qEdit.pid===pid) EXA.qEdit = null; exaRenderSet(); return; }
       case 'chadd': exaReadQForm(); EXA.qEdit.choices.push({id:'',text:'',img:''}); exaRefreshEditor(); return;
       case 'chdel': { exaReadQForm(); const d = EXA.qEdit; if(d.choices.length<=2){ showToast('ต้องมีช้อยส์อย่างน้อย 2 ข้อ'); return; } const key = d.choices[i].id || ('#'+i); d.choices.splice(i,1); d.correct = d.correct.filter(k=>k!==key).map(k=>k); exaRefreshEditor(); return; }
-      case 'chimg': exaReadQForm(); exaPickImage(url=>{ EXA.qEdit.choices[i].img = url; exaRefreshEditor(); }); return;
-      case 'chimgdel': exaReadQForm(); EXA.qEdit.choices[i].img = ''; exaRefreshEditor(); return;
-      case 'qimg': exaReadQForm(); exaPickImage(url=>{ EXA.qEdit.imageUrl = url; exaRefreshEditor(); }); return;
-      case 'qimgdel': exaReadQForm(); EXA.qEdit.imageUrl = ''; exaRefreshEditor(); return;
+      case 'chimg': exaReadQForm(); exaPickImage(url=>{ exaLostDone(i); EXA.qEdit.choices[i].img = url; exaRefreshEditor(); }); return;
+      case 'chimgdel': exaReadQForm(); exaLostDone(i); EXA.qEdit.choices[i].img = ''; exaRefreshEditor(); return;
+      case 'qimg': exaReadQForm(); exaPickImage(url=>{ exaLostDone('q'); EXA.qEdit.imageUrl = url; exaRefreshEditor(); }); return;
+      case 'qimgdel': exaReadQForm(); exaLostDone('q'); EXA.qEdit.imageUrl = ''; exaRefreshEditor(); return;
       case 'itadd': exaReadQForm(); EXA.qEdit.items.push({text:''}); exaRefreshEditor(); return;
       case 'itdel': { exaReadQForm(); const d = EXA.qEdit; if(d.items.length<=2){ showToast('ต้องมีอย่างน้อย 2 ขั้น'); return; } d.items.splice(i,1); exaRefreshEditor(); return; }
       case 'itmv': { exaReadQForm(); const d = EXA.qEdit; const j = i + Number(t.getAttribute('data-dir')); if(j<0||j>=d.items.length) return; const tmp = d.items[i]; d.items[i] = d.items[j]; d.items[j] = tmp; exaRefreshEditor(); return; }
@@ -22207,7 +22527,7 @@ async function fsListCertificatesByOwner(ownerEmail){
 }
 async function fsListAllCertificates(){
   await initFirebase(); const sdk = window._firebaseSdk;
-  return f1CachedList('certificates', async S=>{ const snap = await S.getDocs(S.collection(db,'certificates')); const out=[]; snap.forEach(d=>out.push({id:d.id, ...d.data()})); return out; });
+  return f1CachedList('certificates', async S=>{ const snap = await S.getDocs(S.collection(db,'certificates')); const out=[]; snap.forEach(d=>out.push({ ...d.data(), id:d.id })); return out; });
 }
 
 // v8.60 — meta/certRequirements: Sup Product กำหนดว่ารุ่นไหนต้องมีใบ Cer แบบไหนบ้าง
@@ -22677,9 +22997,10 @@ function shRender(){
   const q = SHM.q.toLowerCase();
   const list = SHM.recs.filter(rec=>!q || rec.row.join(' ').toLowerCase().indexOf(q)>=0).slice(0,200);
   body.innerHTML = list.length ? list.map(rec=>{ const L = shRecLabel(SHM.kind, rec); const nf = rec.ids.length;
-    return `<div class="admin-row" style="align-items:flex-start;gap:8px;"><div class="admin-row-main" style="min-width:0;"><div style="font-size:13px;font-weight:600;">${escapeHtml(L.head)}</div><div style="font-size:11.5px;color:var(--text-faint);">${escapeHtml(L.sub)}</div><div style="font-size:11px;color:var(--text-faint);">แถว ${rec.start}${rec.count>1?'–'+(rec.start+rec.count-1):''} · ไฟล์/โฟลเดอร์ใน Drive ${nf}</div></div><button class="btn btn-ghost btn-sm" style="color:var(--red);border-color:var(--red);flex-shrink:0;" data-shdel="${rec.start}">🗑 ลบ</button></div>`; }).join('')
+    return `<div class="admin-row" style="align-items:flex-start;gap:8px;"><div class="admin-row-main" style="min-width:0;"><div style="font-size:13px;font-weight:600;">${escapeHtml(L.head)}</div><div style="font-size:11.5px;color:var(--text-faint);">${escapeHtml(L.sub)}</div><div style="font-size:11px;color:var(--text-faint);">แถว ${rec.start}${rec.count>1?'–'+(rec.start+rec.count-1):''} · ไฟล์/โฟลเดอร์ใน Drive ${nf}</div></div>${SHM.kind==='claims' && !f1CeoRO() ? `<button class="btn btn-ghost btn-sm" style="flex-shrink:0;" data-shrestore="${rec.start}">↩ ดึงกลับเข้าแอป</button>` : ''}<button class="btn btn-ghost btn-sm" style="color:var(--red);border-color:var(--red);flex-shrink:0;" data-shdel="${rec.start}">🗑 ลบ</button></div>`; }).join('')
     : '<div style="text-align:center;padding:18px;color:var(--text-faint);font-size:13px;">ไม่มีรายการ</div>';
   body.querySelectorAll('[data-shdel]').forEach(b=>b.addEventListener('click', ()=>shDeleteRec(+b.getAttribute('data-shdel'))));
+  body.querySelectorAll('[data-shrestore]').forEach(b=>b.addEventListener('click', ()=>shRestoreRec(+b.getAttribute('data-shrestore'))));
 }
 async function shLoadCurrent(){
   const body = $('shm-body'); if(body) body.innerHTML = '<div style="text-align:center;padding:18px;color:var(--text-faint);font-size:13px;">กำลังอ่านจาก Google Sheet...</div>';
@@ -22723,7 +23044,7 @@ async function openSheetHistoryManager(kind){
   ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'shm-modal';
   ov.innerHTML = `<div class="modal" style="max-width:640px;max-height:88vh;overflow:auto;"><button class="modal-close" id="shm-close" aria-label="ปิด">✕</button>
     <h2 style="margin-top:0;">🗂 จัดการประวัติ${kind==='rp'?'ส่งคืนอะไหล่':'เคลม'}ใน Google Sheet</h2>
-    <p class="panel-sub">ลบรายการพร้อมไฟล์ใน Google Drive ในครั้งเดียว · ลบแถวใน Sheet โดยตรงจะไม่ลบไฟล์ใน Drive</p>
+    <p class="panel-sub">${kind==='claims' ? 'ดึงรายการกลับเข้าแอป หรือ' : ''}ลบรายการพร้อมไฟล์ใน Google Drive ในครั้งเดียว · ลบแถวใน Sheet โดยตรงจะไม่ลบไฟล์ใน Drive</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"><select id="shm-tab" style="flex:1;min-width:160px;"></select><input id="shm-q" type="text" placeholder="ค้นหา ชื่อ / สถานที่ / รุ่น / S/N / เลขใบเบิก" style="flex:2;min-width:180px;"></div>
     <div id="shm-body"></div></div>`;
   document.body.appendChild(ov); ov.classList.add('show');
@@ -23288,7 +23609,7 @@ async function cdLoadData(){
   const sc = cdScope(), lc = x=>String(x||'').toLowerCase();
   let certs, resps, profs;
   if(sc==='all'){
-    [certs, resps, profs] = await Promise.all([ fsListAllCertificates(), f1CachedList('engineerResponsibility', async S=>{ const sn = await S.getDocs(S.collection(db,'engineerResponsibility')); const a=[]; sn.forEach(d=>a.push({ id:d.id, ...d.data() })); return a; }), fetchAllUserProfiles(), fsLoadCertRequirements(), fsLoadCertKpi() ]);
+    [certs, resps, profs] = await Promise.all([ fsListAllCertificates(), f1CachedList('engineerResponsibility', async S=>{ const sn = await S.getDocs(S.collection(db,'engineerResponsibility')); const a=[]; sn.forEach(d=>a.push({ ...d.data(), id:d.id })); return a; }), fetchAllUserProfiles(), fsLoadCertRequirements(), fsLoadCertKpi() ]);
   } else {
     const act = cdActor(), me = act.email, mine = act.profile;
     let team = [mine];
