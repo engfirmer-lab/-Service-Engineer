@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.73
-  อัปเดตล่าสุด   : 15 ธันวาคม 2569 13:35 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.74
+  อัปเดตล่าสุด   : 17 ธันวาคม 2569 14:20 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.73</title>
+<title>F1 Service — v12.74</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2818,8 +2818,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.73";
-const APP_UPDATED_AT = "15 ธันวาคม 2569 13:35 น. เวลาไทย";
+const APP_VERSION = "12.74";
+const APP_UPDATED_AT = "17 ธันวาคม 2569 14:20 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -16052,24 +16052,30 @@ document.addEventListener('error', e=>{
 async function exShareImages(qs, quiet){
   const ids = Array.from(new Set((qs||[]).map(q=>driveFileIdFromUrl(q.imageUrl)).filter(Boolean)));
   if(!ids.length){ if(!quiet) showToast('ชุดนี้ไม่มีข้อที่แนบรูป'); return { ok:0, fail:0 }; }
-  try{ const r = await examApiRetry('drvShare', { ids }); return { ok: r.ok||0, fail: (r.failed||[]).length }; } // v10.92 — ตั้งสิทธิ์ผ่านเซิร์ฟเวอร์ (ไฟล์เป็นของ engfirmer)
+  try{ const r = await examApiRetry('drvShare', { ids }); return { ok: r.ok||0, fail: (r.failed||[]).length, failedIds: (r.failed||[]).map(x=>String(x&&x.id||x)) }; } // v10.92 — ตั้งสิทธิ์ผ่านเซิร์ฟเวอร์ (ไฟล์เป็นของ engfirmer)
   catch(e){ if(!/ไม่รู้จัก|unknown|action/i.test(String(e&&e.message||''))) throw e; }
   if(!(await exEnsureDrive())) return { ok:0, fail:ids.length, skipped:true };
   const token = await ensureDriveAccess();
-  let ok = 0, fail = 0;
+  let ok = 0, fail = 0; const failedIds = [];
   for(const id of ids){
     try{
       const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}/permissions`, { method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body: JSON.stringify({ role:'reader', type:'anyone' }) });
-      if(r.ok) ok++; else fail++;
-    }catch(e){ fail++; }
+      if(r.ok) ok++; else { fail++; failedIds.push(id); }
+    }catch(e){ fail++; failedIds.push(id); }
   }
-  return { ok, fail };
+  return { ok, fail, failedIds };
+}
+/* v12.74 — บอกเลขข้อที่รูปมีปัญหา (ตั้งสิทธิ์ไม่ได้ = ไฟล์หาย/ไม่ใช่ของ engfirmer) */
+function exBrokenImageNos(qs, failedIds){
+  const bad = new Set(failedIds||[]); const nos = [];
+  (qs||[]).forEach((q,i)=>{ const id = driveFileIdFromUrl(q.imageUrl); if(id && bad.has(id)) nos.push(i+1); });
+  return nos;
 }
 async function exaShareImagesBtn(){
   showLoadingOverlay('กำลังตั้งสิทธิ์รูป...');
   let r; try{ r = await exShareImages(EXA.qs, false); } finally { hideLoadingOverlay(); }
   if(r.skipped) return;
-  alert(r.fail ? `ตั้งสิทธิ์สำเร็จ ${r.ok} รูป · ไม่สำเร็จ ${r.fail} รูป\n(ไม่สำเร็จ = ไฟล์อาจเป็นของบัญชีอื่น หรือองค์กรห้ามแชร์ — ลองอัปโหลดรูปนั้นใหม่ด้วยบัญชีนี้)` : `✓ ตั้งสิทธิ์ให้ทุกคนดูรูปแล้ว ${r.ok} รูป`);
+  alert(r.fail ? `ตั้งสิทธิ์สำเร็จ ${r.ok} รูป · ไม่สำเร็จ ${r.fail} รูป\nข้อที่รูปมีปัญหา: ${exBrokenImageNos(EXA.qs, r.failedIds).join(', ') || '-'}\n(ไม่สำเร็จ = ไฟล์หายจาก Drive หรือไม่ใช่ของ engfirmer — ต้องอัปโหลดรูปข้อนั้นใหม่ในหน้าแก้ไขข้อสอบ)` : `✓ ตั้งสิทธิ์ให้ทุกคนดูรูปแล้ว ${r.ok} รูป`);
 }
 function exRoot(){ return (EX.cur && EX.cur.practice) ? $('exa-root') : $('ex-root'); } // โหมดทดลองแสดงในหน้า Sup (exa-root) ผู้สอบจริงแสดงใน ex-root
 function exChip(text, cls){ return `<span class="ex-chip ${cls||''}">${exH(text)}</span>`; }
@@ -17363,7 +17369,8 @@ async function exaPublish(){
   if((EXA.qs||[]).some(q=>q.imageUrl)){
     showLoadingOverlay('กำลังตั้งสิทธิ์รูปให้ผู้สอบเห็น...');
     let sh = null; try{ sh = await exShareImages(EXA.qs, true); }catch(e){ sh = null; } finally { hideLoadingOverlay(); }
-    if(sh && sh.fail && !sh.skipped && !confirm(`ตั้งสิทธิ์รูปไม่สำเร็จ ${sh.fail} รูป — ผู้สอบอาจมองไม่เห็นรูปเหล่านั้น\nเผยแพร่ต่อหรือไม่?`)) return;
+    if(!sh){ alert('ตรวจ/ตั้งสิทธิ์รูปประกอบโจทย์ไม่สำเร็จ (เน็ตหรือเซิร์ฟเวอร์ขัดข้อง) — ยังไม่เผยแพร่ ลองใหม่อีกครั้ง'); return; }
+    if(sh.fail && !sh.skipped){ alert(`ยังเผยแพร่ไม่ได้: รูปประกอบโจทย์ ${sh.fail} รูปผู้สอบจะมองไม่เห็น\nข้อที่มีปัญหา: ${exBrokenImageNos(EXA.qs, sh.failedIds).join(', ') || '-'}\n(ไฟล์รูปหายจาก Drive หรือไม่ใช่ของ engfirmer)\nวิธีแก้: เปิดข้อนั้น → กด "🖼 เปลี่ยนรูปประกอบ" → อัปโหลดรูปใหม่ → บันทึก แล้วเผยแพร่อีกครั้ง`); return; }
   }
   showLoadingOverlay('กำลังเผยแพร่...');
   try{
