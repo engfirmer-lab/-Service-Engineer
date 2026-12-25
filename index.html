@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.81
-  อัปเดตล่าสุด   : 25 ธันวาคม 2569 10:21 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.82
+  อัปเดตล่าสุด   : 25 ธันวาคม 2569 12:11 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -95,7 +95,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.81</title>
+<title>F1 Service — v12.82</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -974,7 +974,7 @@ html.f1-fs-lock,html.f1-fs-lock body{overflow:hidden;overscroll-behavior:contain
 .gsi-overlay{z-index:460 !important;}
 .inapp-warning-panel{z-index:480 !important;}
 .global-loading-overlay{z-index:2147482000 !important;} /* v12.81 — บนสุดเสมอ (ต่ำกว่าเฉพาะหน้าต่างเชื่อม Google Drive) */
-.toast{z-index:2147482500 !important;max-width:min(92vw,560px);}
+.toast{z-index:2147482500 !important;max-width:min(92vw,560px);width:max-content;}
 
 /* v10.93 — ปุ่ม "ย่อ" ทุกหน้า: หน้าตาเป็นปุ่มกดได้ชัดเจน + แถบปุ่มค้างบนสุดตอนเลื่อน · หัวตารางแนบใบ Cer ล็อกค้าง (ประเภท/รุ่น · ภายใน · ผู้ผลิต) */
 .btn-min{background:rgba(217,119,6,.14) !important;color:var(--amber,#d97706) !important;border:1.5px solid var(--amber,#d97706) !important;font-weight:700 !important;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.28);cursor:pointer;min-height:34px;padding:6px 14px !important;transition:filter .12s,transform .06s;}
@@ -2819,8 +2819,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.81";
-const APP_UPDATED_AT = "25 ธันวาคม 2569 10:21 น. เวลาไทย";
+const APP_VERSION = "12.82";
+const APP_UPDATED_AT = "25 ธันวาคม 2569 12:11 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -3285,6 +3285,36 @@ async function fsBumpDocsVersion(){
   }catch(e){ console.warn('อัปเดตเลขเวอร์ชันเอกสารไม่สำเร็จ:', e && e.message); return false; }
 }
 // ข้อความเมื่อโควตา Firestore เต็ม (แทนข้อความดิบภาษาอังกฤษ)
+// v12.82 — แปลข้อผิดพลาดตอนอัปโหลด/ลบไฟล์เป็นสาเหตุภาษาไทย + สิ่งที่ต้องทำ (ทุกจุดที่อัปโหลดใช้ตัวนี้ตัวเดียว)
+const F1_UP_SHORT = { quota:'โควตาเต็ม', space:'พื้นที่ Drive เต็ม', net:'อินเทอร์เน็ต', slow:'ระบบตอบช้า', busy:'Google ไม่ว่าง', deny:'Google ไม่รับไฟล์', folder:'ไม่พบโฟลเดอร์', perm:'ไม่มีสิทธิ์', auth:'เซสชันหมดอายุ', size:'ไฟล์ใหญ่เกิน', other:'ระบบขัดข้อง' };
+function f1UpErr(e, step){
+  if(e && e.upKind) return e;
+  const raw = String((e && e.message) || e || ''), http = (e && e.http) || +((raw.match(/\((\d{3})\)/)||raw.match(/HTTP (\d{3})/)||[])[1]||0);
+  let k, why, todo;
+  const set = (a,b,c)=>{ k = a; why = b; todo = c; };
+  if(/storageQuota|storage quota|พื้นที่.{0,12}เต็ม/i.test(raw)) set('space','พื้นที่ Google Drive ของ engfirmer เต็ม','แจ้งผู้ดูแลระบบให้ลบไฟล์หรือเพิ่มพื้นที่');
+  else if(/too many times for one day|too much computer time|for one day/i.test(raw)) set('quota','โควตาระบบหลังบ้าน (Apps Script) ของวันนี้เต็ม','ลองใหม่ภายหลัง (Google คืนโควตาภายใน 24 ชั่วโมง) และแจ้งผู้ดูแลระบบ');
+  else if(/โควตาอ่านข้อมูล/.test(raw) || f1IsQuotaErr(raw)) set('quota','โควตาฐานข้อมูล (Firebase) ของวันนี้เต็ม','ลองใหม่หลังประมาณ 15:00 น.');
+  else if(/ใหญ่เกิน/.test(raw) || http===413) set('size','ไฟล์ใหญ่เกินที่ระบบรับได้','ลดขนาดไฟล์แล้วแนบใหม่');
+  else if(/ไม่ได้รับอนุมัติ/.test(raw)) set('perm','บัญชีนี้ยังไม่ได้รับอนุมัติให้ใช้งาน','แจ้งผู้ดูแลระบบ');
+  else if(/นอกโฟลเดอร์|ไม่พบโฟลเดอร์|โฟลเดอร์ปลายทาง/.test(raw)) set('folder','ไม่พบโฟลเดอร์ปลายทางใน Drive (อาจถูกลบหรือย้าย)','กดบันทึกใหม่อีกครั้ง ถ้ายังไม่ได้ให้แจ้งผู้ดูแลระบบ');
+  else if(/insufficient permissions|permission-denied/i.test(raw)) set('perm','บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้','แจ้งผู้ดูแลระบบ');
+  else if(/เข้าสู่ระบบ|id.?token|token.{0,20}(expired|invalid|หมดอายุ)/i.test(raw) || http===401) set('auth','การเข้าสู่ระบบหมดอายุ','รีเฟรชหน้าแล้วเข้าสู่ระบบใหม่');
+  else if(typeof navigator!=='undefined' && navigator.onLine===false) set('net','ไม่มีอินเทอร์เน็ต','ตรวจสัญญาณแล้วลองใหม่');
+  else if(/ไม่ตอบสนอง|นานเกินไป|เกินเวลา|timed? ?out/i.test(raw)) set('slow','ระบบใช้เวลานานเกินกำหนด (สัญญาณช้าหรือระบบหลังบ้านไม่ตอบ)','ลองใหม่อีกครั้ง');
+  else if(/ตอบกลับไม่ถูกต้อง/.test(raw)) set('busy','ระบบหลังบ้าน (Apps Script) ตอบกลับผิดปกติ อาจมีผู้ใช้พร้อมกันมากหรือโควตาเต็ม','รอสักครู่แล้วลองใหม่ ถ้ายังไม่ได้ให้แจ้งผู้ดูแลระบบ');
+  else if((e && (e.netfail || e.network)) || /Failed to fetch|NetworkError|Load failed/i.test(raw)) set('net','เชื่อมต่ออินเทอร์เน็ตไม่ได้ หรือสัญญาณหลุดระหว่างส่ง','ตรวจสัญญาณแล้วลองใหม่');
+  else if(http===429 || /rate ?limit|too many|simultaneous|คำขออื่นอยู่/i.test(raw)) set('busy','มีการใช้งานพร้อมกันมากเกินไป','รอสักครู่แล้วลองใหม่');
+  else if(http===403) set('deny','Google Drive ไม่รับไฟล์ อาจเพราะพื้นที่ Drive ของ engfirmer เต็มหรือส่งไฟล์ถี่เกินไป','ลองใหม่อีกครั้ง ถ้ายังไม่ได้ให้แจ้งผู้ดูแลระบบตรวจพื้นที่ Drive');
+  else if(http===404 || http===410) set('slow','ช่องอัปโหลดหมดอายุ','ลองใหม่อีกครั้ง');
+  else if(http>=500) set('busy','Google Drive ขัดข้องชั่วคราว','รอสักครู่แล้วลองใหม่');
+  else set('other', raw.replace(/^ระบบขัดข้อง( \[\w+\])?: ?/,'') || 'ไม่ทราบสาเหตุ','ลองใหม่ ถ้ายังไม่ได้ให้แจ้งผู้ดูแลระบบ');
+  const code = [step, http||''].filter(Boolean).join(' ');
+  const er = new Error('สาเหตุ: '+why+' — '+todo+(code?' ['+code+']':''));
+  er.upKind = k; er.raw = raw; if(e && e.partial) er.partial = e.partial;
+  try{ console.warn('[upload]', step||'', k, raw); }catch(_){}
+  return er;
+}
 function f1IsQuotaErr(m){ return /Quota exceeded|RESOURCE_EXHAUSTED|Firestore 429|resource-exhausted/i.test(String(m||'')); }
 // v11.73 — แคชรายชื่อสิทธิ์/ข้อมูลพื้นฐานในเครื่อง ใช้เฉพาะตอนโควตา Read เต็ม (ใช้เปิดแอป/ฟอร์มได้เท่านั้น — สิทธิ์จริงยังบังคับที่ Firestore Rules + Apps Script)
 // กฎสำคัญ: ไฟล์ทุกอย่างยังสร้างใน Drive ของ EngFirmer เท่านั้น แคชนี้ไม่เกี่ยวกับการสร้างไฟล์
@@ -3840,7 +3870,7 @@ function naturalSort(a, b){ return String(a).localeCompare(String(b), undefined,
 let _toastT = 0;
 function showToast(msg){ // v12.81 — ข้อความใหม่ไม่ถูกตัวจับเวลาของข้อความก่อนปิดทิ้ง · ข้อความยาว/คำเตือนอยู่นานขึ้น
   const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(_toastT);
-  const s=String(msg||''); _toastT = setTimeout(()=>t.classList.remove('show'), Math.min(8000, Math.max(/^[⚠⛔🔒]/u.test(s)?4000:2200, s.length*55)));
+  const s=String(msg||''); _toastT = setTimeout(()=>t.classList.remove('show'), Math.min(/สาเหตุ:/.test(s)?15000:8000, Math.max(/^[⚠⛔🔒]/u.test(s)?4000:2200, s.length*(/สาเหตุ:/.test(s)?110:55))));
 }
 
 // ===== Validation UX ทั่วทั้งแอป: ไฮไลต์กรอบแดงช่องที่จำเป็นแต่ยังว่าง + เลื่อน/โฟกัสไปช่องแรกที่ขาด + ล้างกรอบแดงอัตโนมัติทันทีที่กรอกถูกต้อง =====
@@ -4651,8 +4681,25 @@ function extractDriveFileId(url){ return driveFileIdFromUrl(url); }
 function driveCacheForgetId(id){ try{ for(const [k,v] of Array.from(_driveFolderCache.entries())) if(v===id) _driveFolderCache.delete(k); }catch(e){} }
 // คืนค่า: 'deleted' (ลบถาวร) | 'trashed' (ไม่ใช่เจ้าของไฟล์ → ย้ายลงถังขยะแทน) | 'missing' (ไม่พบไฟล์ — ถือว่าไม่เหลือแล้ว) | 'none' (ไม่มี id)
 // ถ้าลบไม่ได้จริง → throw พร้อมเหตุผลจาก Google
+async function drvTrashIds(ids){ // v12.82 — ลบหลายไฟล์ในคำขอเดียว (ครั้งละ 20) คืน {failed:[{id,msg}], missing, done}
+  const out = { failed:[], missing:0, done:0 };
+  for(let i=0;i<ids.length;i+=20){
+    const part = ids.slice(i, i+20);
+    try{
+      const sv = await examApiRetry('drvTrash', { ids: part }), bad = sv.failed || [], miss = sv.missing || 0;
+      out.failed.push(...bad); out.missing += miss; out.done += part.length - bad.length - miss;
+      const badIds = new Set(bad.map(x=>x.id)); part.forEach(x=>{ if(!badIds.has(x)) driveCacheForgetId(x); });
+    }catch(e){ const er = f1UpErr(e, 'ลบไฟล์'); part.forEach(id=>out.failed.push({ id, msg: er.message })); }
+  }
+  return out;
+}
 async function driveDeleteFile(fileId){
   if(!fileId) return 'none';
+  if(!(myUserEmail === SUPER_ADMIN_EMAIL && exDriveReady())){ // v12.82 — ลบผ่านเซิร์ฟเวอร์ในนาม engfirmer (ลงถังขยะ) ไม่ขอสิทธิ์ Drive ของผู้ใช้
+    const o = await drvTrashIds([fileId]);
+    if(o.failed.length) throw new Error(o.failed[0].msg);
+    return o.missing ? 'missing' : 'trashed';
+  }
   const token = await ensureDriveAccess();
   const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`;
   const auth = { Authorization:`Bearer ${token}` };
@@ -4676,6 +4723,8 @@ async function driveDeleteFile(fileId){
 async function driveDeleteMany(ids){
   const out = { failed:[], missing:0, done:0 };
   const uniq = Array.from(new Set((ids||[]).filter(Boolean)));
+  if(!uniq.length) return out;
+  if(!(myUserEmail === SUPER_ADMIN_EMAIL && exDriveReady())) return drvTrashIds(uniq);
   for(const id of uniq){
     try{ const r = await driveDeleteFile(id); if(r==='missing') out.missing++; else out.done++; }
     catch(e){ out.failed.push({ id, msg:e.message }); }
@@ -4935,30 +4984,17 @@ function driveImgSrc(url){
 }
 const _driveFolderCache = new Map(); // แคชโฟลเดอร์ที่เคยหา/สร้างไปแล้วในเซสชันนี้ — กันการค้นหาซ้ำๆ ทุกครั้งที่บันทึก (สาเหตุหลักที่บันทึกวิดีโอ/รูปช้า)
 const _driveFolderInFlight = new Map(); // เก็บ Promise ที่กำลังทำงานอยู่ — กัน Worker หลายตัวพร้อมกันหาโฟลเดอร์เดียวกันแล้วสร้างซ้ำ (race condition ตอนทำงานแบบ parallel)
+async function drvPathCall(parentId, names){ // v12.82 — หา/สร้างโฟลเดอร์ผ่าน Apps Script + บอกสาเหตุเมื่อพลาด
+  try{ return (await examApiRetry('drvPath', { parentId, names: names.map(sanitizeFolderName) })).id; }
+  catch(e){ throw f1UpErr(e, 'เตรียมโฟลเดอร์'); }
+}
 async function driveFindOrCreateFolder(name, parentId){
   if(!parentId || parentId==='undefined' || parentId==='null') throw new Error('ไม่พบโฟลเดอร์แม่ใน Drive — ไม่สร้างโฟลเดอร์ "'+name+'" (กันหลุดไปหน้าแรก My Drive)');
   const cacheKey = parentId+'::'+name;
   if(_driveFolderCache.has(cacheKey)) return _driveFolderCache.get(cacheKey);
   if(_driveFolderInFlight.has(cacheKey)) return _driveFolderInFlight.get(cacheKey); // มีคนกำลังหา/สร้างโฟลเดอร์นี้อยู่แล้ว รอผลลัพธ์เดียวกันแทนที่จะเริ่มค้นหาใหม่ซ้ำ
   const promise = (async ()=>{
-    const token = await ensureDriveAccess();
-    const safeName = sanitizeFolderName(name).replace(/'/g,"\\'");
-    const q = encodeURIComponent(`'${parentId}' in parents and name='${safeName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, { headers:{ Authorization:`Bearer ${token}` } });
-    if(!res.ok) throw new Error('ค้นหาโฟลเดอร์ Drive ไม่สำเร็จ ('+res.status+')');
-    const data = await res.json();
-    if(data.files && data.files.length>0){ _driveFolderCache.set(cacheKey, data.files[0].id); return data.files[0].id; }
-    try{ const made = await examApiRetry('drvPath', { parentId, names:[sanitizeFolderName(name)] }); _driveFolderCache.set(cacheKey, made.id); return made.id; }
-    catch(e){ if(!drvFallbackOk(e)) throw e; }
-    drvNoUserToken();
-    const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-      method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
-      body: JSON.stringify({ name: sanitizeFolderName(name), mimeType:'application/vnd.google-apps.folder', parents:[parentId] })
-    });
-    if(!createRes.ok) throw new Error('สร้างโฟลเดอร์ Drive ไม่สำเร็จ ('+createRes.status+')');
-    const created = await createRes.json();
-    _driveFolderCache.set(cacheKey, created.id);
-    return created.id;
+    const made = await drvPathCall(parentId, [name]); _driveFolderCache.set(cacheKey, made); return made; // v12.82 — หา/สร้างในนาม engfirmer ไม่ใช้สิทธิ์ Drive ของผู้ใช้
   })();
   _driveFolderInFlight.set(cacheKey, promise);
   try{ return await promise; }
@@ -5430,7 +5466,7 @@ async function archiveClaimToSheetAndDelete(c){
       try{
         const imgResult = await updateSummaryImageForClaim(c);
         summaryImageUrl = imgResult.url || '';
-      } catch(imgErr){ console.warn('ถ่ายรูปสรุปล้มเหลว (ไม่กระทบข้อมูลหลัก):', imgErr.message); }
+      } catch(imgErr){ _f1SumErr = imgErr.message; }
     }
     // v8.90 — ถ้าเคยเขียนลง Sheet ไปแล้วแต่ลบเคลมใน Firestore ไม่สำเร็จ (ค้างอยู่) กดซ้ำต้องไม่เพิ่มแถวซ้ำ ข้ามไปลบเคลมเลย
     const alreadyAppended = !!(c.sheetRowIndex && c.sheetSpreadsheetId && c.sheetTabTitle);
@@ -5639,13 +5675,16 @@ function buildProfileSheetRow(email, p, provinceColCount){
 // ไม่ critical ถ้าพลาด (แค่ชีตไม่อัปเดต ข้อมูลจริงอยู่ใน Firestore ครบอยู่แล้ว)
 async function upsertProfileRowInSheet(email, p){
   try{
-    const sheetId = await ensureProfilesSpreadsheet();
-    const token = await ensureDriveAccess();
-    const wideRange = `${PROFILES_SHEET_TAB_TITLE}!A1:ZZ100000`; // กว้างพอเผื่อคอลัมน์จังหวัดขยายไปแล้วหลายรอบ
-    const getRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(wideRange)}`, { headers:{ Authorization:`Bearer ${token}` } });
+    // v12.82 — อ่านผ่านเซิร์ฟเวอร์ (engfirmer) เฉพาะหัวตาราง + คอลัมน์ชื่อ/อีเมล ไม่ขอสิทธิ์ Drive ของผู้ใช้
+    const sheetId = (DATA.profilesSheetMeta && DATA.profilesSheetMeta.spreadsheetId) || (isEditor() ? await ensureProfilesSpreadsheet() : null);
+    if(!sheetId) throw new Error('ยังไม่มีชีตรายชื่อ');
+    const token = 'server', T = PROFILES_SHEET_TAB_TITLE, col = String.fromCharCode(65+PROFILES_SHEET_EMAIL_COL);
+    const getRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchGetByDataFilter`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ dataFilters: [`${T}!A1:ZZ1`, `${T}!A1:A100000`, `${T}!${col}1:${col}100000`].map(a1Range=>({ a1Range })) }) });
     if(!getRes.ok) throw new Error('อ่านข้อมูล Sheet รายชื่อผู้ใช้งานไม่สำเร็จ: '+await googleApiErrorMessage(getRes));
-    const getData = await getRes.json();
-    const values = getData.values || [];
+    const rg = {}; ((await getRes.json()).valueRanges||[]).forEach(x=>{ const a = x.dataFilters && x.dataFilters[0] && x.dataFilters[0].a1Range; if(a) rg[a] = (x.valueRange && x.valueRange.values) || []; });
+    const head = (rg[`${T}!A1:ZZ1`]||[])[0] || [], names = rg[`${T}!A1:A100000`], mails = rg[`${T}!${col}1:${col}100000`];
+    if(!names || !mails) throw new Error('อ่านข้อมูล Sheet รายชื่อผู้ใช้งานไม่ครบ');
+    const values = Array.from({ length: Math.max(names.length, mails.length) }, (_, i)=>{ const row = i===0 ? head.slice() : []; row[PROFILES_SHEET_EMAIL_COL] = (mails[i]||[])[0] || row[PROFILES_SHEET_EMAIL_COL] || ''; return row; });
     const currentHeaderLen = (values[0]||[]).length || PROFILES_SHEET_BASE_HEADERS.length;
     const currentProvinceCols = Math.max(1, currentHeaderLen - PROFILES_SHEET_BASE_HEADERS.length);
     const neededProvinceCols = Math.max(currentProvinceCols, (p.provincesCovered||[]).length);
@@ -5666,7 +5705,7 @@ async function upsertProfileRowInSheet(email, p){
       body: JSON.stringify({ values: sheetSafeRows([buildProfileSheetRow(email, p, neededProvinceCols)]) })
     });
     if(!putRes.ok) throw new Error('บันทึกแถวโปรไฟล์ลง Sheet ไม่สำเร็จ: '+await googleApiErrorMessage(putRes));
-  }catch(e){ console.warn('ซิงก์โปรไฟล์ไปยัง Google Sheet ไม่สำเร็จ (ไม่กระทบข้อมูลหลักใน Firestore):', e.message); }
+  }catch(e){ showToast('⚠ โปรไฟล์บันทึกแล้ว แต่ชีตรายชื่อยังไม่อัปเดต '+f1UpErr(e, 'ชีตรายชื่อ').message); }
 }
 // ลบแถวของ email นี้ออกจาก Sheet (ใช้ตอน Manager ลบโปรไฟล์จาก roster) — ไม่ throw ถ้าพลาด เพราะการลบ Firestore ต้องเดินหน้าต่อเสมอ
 async function deleteProfileRowFromSheet(email){
@@ -5838,11 +5877,7 @@ async function ensureClaimFolderPath(category, model, claimFolderName){
   const owner = ownerOf(category, model);
   const ownerFolderName = owner==='ยังไม่มีผู้ดูแล' ? 'ไม่มีผู้รับผิดชอบ' : owner;
   const year = currentYearAD(); // ใช้เวลาไทย (Bangkok) — ไม่ใช่ UTC
-  const f1 = await driveFindOrCreateFolder(ownerFolderName, DRIVE_ROOT_FOLDER_ID);
-  const f2 = await driveFindOrCreateFolder('Claim', f1);
-  const f3 = await driveFindOrCreateFolder(year, f2);
-  const f4 = await driveFindOrCreateFolder(claimFolderName, f3);
-  return f4;
+  return driveEnsurePath([ownerFolderName, 'Claim', year, claimFolderName]); // v12.82 — คำขอเดียวทั้งสาย ไม่ขอสิทธิ์ Drive
 }
 // ย้ายโฟลเดอร์เคลมเดิมไปอยู่ใต้ path ของ category/model ใหม่ (กรณีแก้ไขเคลมแล้วเปลี่ยน Product/รุ่น)
 // ถ้า category/model ไม่เปลี่ยน → คืน folderId เดิมโดยไม่ทำอะไร
@@ -5851,16 +5886,9 @@ async function moveClaimFolderIfNeeded(oldClaim, newCategory, newModel, claimFol
   const newOwner = ownerOf(newCategory, newModel);
   const oldOwnerName = oldOwner==='ยังไม่มีผู้ดูแล' ? 'ไม่มีผู้รับผิดชอบ' : oldOwner;
   const newOwnerName = newOwner==='ยังไม่มีผู้ดูแล' ? 'ไม่มีผู้รับผิดชอบ' : newOwner;
-  const year = currentYearAD();
-  // หา parent เดิมของโฟลเดอร์เคลม (Owner/Claim/Year)
-  const oldF1 = await findDriveFolder(oldOwnerName, DRIVE_ROOT_FOLDER_ID); if(!oldF1) return claimFolderIdFromUrl;
-  const oldF2 = await findDriveFolder('Claim', oldF1); if(!oldF2) return claimFolderIdFromUrl;
-  const oldF3 = await findDriveFolder(year, oldF2); if(!oldF3) return claimFolderIdFromUrl;
-  // สร้าง parent ใหม่ (Owner/Claim/Year ของ Product ใหม่)
-  const newF1 = await driveFindOrCreateFolder(newOwnerName, DRIVE_ROOT_FOLDER_ID);
-  const newF2 = await driveFindOrCreateFolder('Claim', newF1);
-  const newF3 = await driveFindOrCreateFolder(year, newF2);
-  if(oldF3 === newF3) return claimFolderIdFromUrl; // parent เดิม = ใหม่ ไม่ต้องย้าย
+  if(oldOwnerName === newOwnerName) return claimFolderIdFromUrl; // ผู้ดูแลเดิม = โฟลเดอร์แม่เดิม ไม่ต้องย้าย
+  const year = oldClaim.createdAt > 0 ? String(new Date(+oldClaim.createdAt + 7*3600*1000).getUTCFullYear()) : currentYearAD(); // v12.82 — อยู่ปีเดิมของเคลม
+  const newF3 = await driveEnsurePath([newOwnerName, 'Claim', year]);
   try{
     await examApiRetry('drvMove', { fileId: claimFolderIdFromUrl, folder: true, parentIds: [newF3] }); // v10.92 — ย้ายผ่านเซิร์ฟเวอร์
   } catch(e){ console.warn('moveClaimFolderIfNeeded ล้มเหลว (ใช้โฟลเดอร์เดิมต่อ):', e.message); }
@@ -6712,19 +6740,7 @@ function solFolderLabel(i){ return i==='problem' ? 'รูปปัญหา' : 
 async function ensureImageFolderPath(category, model, errorCode, symptom, solutionIndex){
   const owner = ownerOf(category, model);
   const ownerFolderName = owner==='ยังไม่มีผู้ดูแล' ? 'ไม่มีผู้รับผิดชอบ' : owner;
-  { const _nm = [ownerFolderName, category, model, 'Troubleshooting', (errorCode ? `${errorCode} - ${symptom}` : symptom), solFolderLabel(solutionIndex)].map(sanitizeFolderName);
-    const _ck = 'P::'+_nm.join('/');
-    if(_driveFolderCache.has(_ck)) return _driveFolderCache.get(_ck);
-    try{ const r = await examApiRetry('drvPath', { parentId: DRIVE_ROOT_FOLDER_ID, names:_nm }); _driveFolderCache.set(_ck, r.id); return r.id; }
-    catch(e){ if(!drvFallbackOk(e)) throw e; } }
-  const f1 = await driveFindOrCreateFolder(ownerFolderName, DRIVE_ROOT_FOLDER_ID);
-  const f2 = await driveFindOrCreateFolder(category, f1);
-  const f3 = await driveFindOrCreateFolder(model, f2);
-  const f4 = await driveFindOrCreateFolder('Troubleshooting', f3);
-  const errorFolderName = errorCode ? `${errorCode} - ${symptom}` : symptom;
-  const f5 = await driveFindOrCreateFolder(errorFolderName, f4);
-  const f6 = await driveFindOrCreateFolder(solFolderLabel(solutionIndex), f5);
-  return f6;
+  return driveEnsurePath([ownerFolderName, category, model, 'Troubleshooting', (errorCode ? `${errorCode} - ${symptom}` : symptom), solFolderLabel(solutionIndex)]);
 }
 async function driveUploadImage_legacy(blob, filename, parentId){ drvNoUserToken();
   const token = await ensureDriveAccess();
@@ -8633,7 +8649,6 @@ async function cmUpload(){
   CM.files.forEach(it=>{ it.err = ''; if(!it.models.size){ it.err = 'ยังไม่ได้เลือกรุ่น'; it.open = true; bad++; } else if(it.file.size > CM_MAX_MB*1048576){ it.err = 'ไฟล์ใหญ่เกิน '+CM_MAX_MB+' MB'; bad++; } });
   if(bad){ cmRender(); $('cert-multi-err').textContent = 'กรุณาแก้ '+bad+' ไฟล์ที่มีกรอบแดงก่อน'; return; }
   $('cert-multi-err').textContent = '';
-  if(!(await exEnsureDrive())) return;
   CM.busy = true; cmUpdateGo();
   const ownerName = myClaimantName(); const total = CM.files.length;
   let done = 0, okFiles = 0, okRows = 0; const errs = [], doneItems = new Set();
@@ -10866,7 +10881,10 @@ function drvPutResumable(file, uploadUrl, mime, onProgress){
     xhr.upload.onprogress = (ev)=>{ if(ev.lengthComputable && onProgress) onProgress(Math.round(ev.loaded/ev.total*100)); };
     xhr.onload = ()=>{
       if(xhr.status>=200 && xhr.status<300){ try{ resolve(JSON.parse(xhr.responseText).id); }catch(e){ reject(new Error('อ่านผลอัปโหลดไม่สำเร็จ')); } }
-      else reject(new Error('อัปโหลดไม่สำเร็จ ('+xhr.status+')'));
+      else { // v12.82 — อ่านเหตุผลจริงที่ Google ส่งกลับ (เช่น storageQuotaExceeded)
+        let why = ''; try{ const j = JSON.parse(xhr.responseText).error; why = ((j.errors && j.errors[0] && j.errors[0].reason) || '')+' '+(j.message||''); }catch(e){}
+        const er = new Error('อัปโหลดไม่สำเร็จ ('+xhr.status+') '+why); er.http = xhr.status; reject(er);
+      }
     };
     xhr.onerror = ()=>{ const er = new Error('อัปโหลดล้มเหลว (เครือข่ายขัดข้อง) — ลองใหม่อีกครั้ง'); er.netfail = true; reject(er); };
     xhr.send(file);
@@ -10923,6 +10941,7 @@ async function f1Pool(items, worker, limit){
 async function drvUploadBlob(file, name, mime, parentId, share, onProgress){
   await wakeLockAcquire();
   try{ return await drvUploadBlob_(file, name, mime, parentId, share, onProgress); }
+  catch(e){ const er = f1UpErr(e, 'อัปโหลด'); if(er.upKind==='folder') driveCacheForgetId(parentId); throw er; } // v12.82 — บอกสาเหตุเสมอ · โฟลเดอร์หาย = ลืมแคช ให้กดใหม่แล้วสร้างให้
   finally{ wakeLockRelease(); }
 }
 async function drvUploadBlob_(file, name, mime, parentId, share, onProgress){ // คืน fileId (ไฟล์เป็นของ engfirmer)
@@ -10936,7 +10955,8 @@ async function drvUploadBlob_(file, name, mime, parentId, share, onProgress){ //
     const b64 = await new Promise((res, rej)=>{ const r = new FileReader(); r.onload = ()=>res(String(r.result).split(',')[1] || ''); r.onerror = ()=>rej(new Error('อ่านไฟล์ไม่สำเร็จ')); r.readAsDataURL(file); }); // ทางสำรอง: ส่งผ่านเซิร์ฟเวอร์ (ไฟล์ไม่เกิน ~18 MB)
     return f1TrackCreated((await examApiRetry('drvB64', { parentId, name, mime, b64, share: !!share })).id);
   }
-  await examApiRetry('drvDone', { fileId, share: !!share });
+  try{ await examApiRetry('drvDone', { fileId, share: !!share }); }
+  catch(e){ if(!_f1TrackOn){ try{ await examApiRetry('drvTrash', { ids:[fileId] }, 1); }catch(_){} } throw e; } // v12.82 — ขั้นสุดท้ายพลาด ไม่ทิ้งไฟล์ค้าง
   return fileId;
 }
 async function driveUploadFile(blob, filename, mimeType, parentId){
@@ -10965,7 +10985,7 @@ async function driveUploadImage(blob, filename, parentId){
 async function driveCopyFileTo(srcUrl, parentId, name){
   const srcId = driveFileIdFromUrl(srcUrl); if(!srcId) throw new Error('อ่านลิงก์ไฟล์ต้นฉบับไม่ได้');
   try{ return f1TrackCreated((await examApiRetry('drvCopy', { srcId, parentId, name })).id); }
-  catch(e){ if(drvFallbackOk(e)) return await driveCopyFileTo_legacy(srcUrl, parentId, name); throw e; }
+  catch(e){ if(drvFallbackOk(e)) return await driveCopyFileTo_legacy(srcUrl, parentId, name); throw f1UpErr(e, 'คัดลอกไฟล์'); }
 }
 async function renameProductServerSync(payload){
   try{
@@ -13737,7 +13757,9 @@ async function f1ObGet(id){ const d=await f1ObOpen(); return new Promise((res,re
 // v11.77 — ขอให้เบราว์เซอร์ "ห้ามลบ" พื้นที่เก็บของแอปเองเมื่อเครื่องพื้นที่ใกล้เต็ม (ช่วยให้ของค้างส่งไม่หายง่าย ไม่รับประกัน 100% — ล้างข้อมูลเบราว์เซอร์เองยังหาย)
 async function f1ObPersist(){ try{ if(navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); }catch(_){} }
 // v11.77 — ข้อผิดพลาดแบบ "ส่งใหม่ภายหลังได้" (โควตา/เน็ต) — ไม่เก็บค้างถ้าเป็นข้อผิดพลาดอื่น (เช่นไฟล์ไม่ถูกต้อง) กันส่งซ้ำวนไม่จบ
-function f1ObRetryable(err){ const m=String((err&&err.message)||err||''); return f1IsQuotaErr(m) || navigator.onLine===false || /Failed to fetch|NetworkError|network|timeout|timed out|Load failed|ECONN|unavailable/i.test(m); }
+function f1ObRetryable(err){ if(err && err.upKind) return /^(quota|space|net|slow|busy|deny)$/.test(err.upKind); const m=String((err&&err.message)||err||''); return f1IsQuotaErr(m) || navigator.onLine===false || /Failed to fetch|NetworkError|network|timeout|timed out|Load failed|ECONN|unavailable/i.test(m); }
+let _f1ObLastErr=''; // v12.82 — สาเหตุล่าสุดที่ส่งไม่ได้ (แสดงบนปุ่มค้างส่ง)
+function f1ObNoteErr(e){ _f1ObLastErr = f1UpErr(e).upKind; return f1UpErr(e).message; }
 let _f1ObQuiet=false, _f1ObBusy=false, _f1ObNextTry=0;
 const F1_OB_WARN = '⚠ ยังไม่ได้ส่งขึ้นระบบ\n\nระบบเก็บไว้ในเครื่อง/เบราว์เซอร์นี้ชั่วคราวแล้ว และจะส่งให้อัตโนมัติเมื่อโควตา/อินเทอร์เน็ตกลับมา (ต้องเปิดแอปนี้ไว้)\n\n❗ ห้ามล้างข้อมูลเบราว์เซอร์ ห้ามใช้โหมดส่วนตัว และห้ามถอนการติดตั้งแอป จนกว่าปุ่มสีส้ม "ค้างส่ง" มุมซ้ายล่างจะหายไป';
 async function f1ObEnqueueClaim(){
@@ -13763,8 +13785,8 @@ async function f1ObRefreshPill(){
   let n=0, first=null; try{ const all=await f1ObAll(); n=all.length; first=all.sort((a,b)=>a.savedAt-b.savedAt)[0]; }catch(_){}
   let el=document.getElementById('f1-outbox-pill');
   if(!n){ if(el) el.remove(); return; }
-  if(!el){ el=document.createElement('button'); el.id='f1-outbox-pill'; el.type='button'; el.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9000;background:#e65100;color:#fff;border:0;border-radius:22px;padding:10px 16px;font:600 13.5px Sarabun,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;'; document.body.appendChild(el); }
-  el.textContent='📤 ค้างส่ง '+n+' รายการ (ยังไม่ได้ขึ้นระบบ) — กดเพื่อส่งเดี๋ยวนี้';
+  if(!el){ el=document.createElement('button'); el.id='f1-outbox-pill'; el.type='button'; el.style.cssText='box-sizing:border-box;max-width:calc(100vw - 24px);position:fixed;left:12px;bottom:12px;z-index:9000;background:#e65100;color:#fff;border:0;border-radius:22px;padding:10px 16px;font:600 13.5px Sarabun,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;'; document.body.appendChild(el); }
+  el.textContent='📤 ค้างส่ง '+n+' รายการ (ยังไม่ได้ขึ้นระบบ) — กดเพื่อส่งเดี๋ยวนี้'+(_f1ObLastErr?' · ติด: '+(F1_UP_SHORT[_f1ObLastErr]||'ระบบขัดข้อง'):'');
   el.onclick=async ()=>{
     if(document.querySelector('.modal-overlay.show')){ showToast('⚠ มีหน้าต่างเปิดอยู่ — บันทึกหรือปิดก่อน แล้วค่อยกดส่งรายการค้าง (กันข้อมูลที่กำลังกรอกถูกทับ)'); return; } // v12.81
     try{
@@ -13812,14 +13834,14 @@ async function f1ObAutoSend(force){
   try{
     for(const it of items){
       let ok=false;
-      try{ ok = (it.kind==='cert') ? await f1ObSendCert(it) : await f1ObSendClaim(it); }catch(e){ console.warn('Outbox ส่งไม่สำเร็จ:', e&&e.message); }
-      if(ok) okN++; else { failN++; break; } // พลาดแล้วหยุด (ปกติคือโควตา/เน็ตยังไม่กลับ) ลองใหม่รอบหน้า
+      try{ ok = (it.kind==='cert') ? await f1ObSendCert(it) : await f1ObSendClaim(it); }catch(e){ f1ObNoteErr(e); }
+      if(ok){ okN++; _f1ObLastErr=''; } else { failN++; break; } // พลาดแล้วหยุด (ปกติคือโควตา/เน็ตยังไม่กลับ) ลองใหม่รอบหน้า
     }
   } finally { _f1ObQuiet=false; _f1ObBusy=false; }
   _f1ObNextTry = failN ? Date.now()+5*60*1000 : 0;
   try{ await f1ObRefreshPill(); }catch(_){}
   if(okN) showToast('✓ ส่งรายการที่ค้างไว้สำเร็จ '+okN+' รายการ');
-  else if(failN && force) showToast('⚠ ยังส่งไม่สำเร็จ — ระบบจะลองใหม่อัตโนมัติเมื่อโควตา/เน็ตพร้อม');
+  else if(failN && force) showToast('⚠ ยังส่งไม่สำเร็จ สาเหตุ: '+(F1_UP_SHORT[_f1ObLastErr]||'ระบบขัดข้อง')+' — ระบบจะลองใหม่อัตโนมัติ');
 }
 window.addEventListener('online', ()=>{ try{ f1ObRefreshPill(); _f1ObNextTry=0; setTimeout(()=>f1ObAutoSend(),1500); }catch(_){} });
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ try{ setTimeout(()=>f1ObAutoSend(),1500); }catch(_){} } });
@@ -14090,7 +14112,7 @@ async function f1ClaimSave(){
     const claimFolderName = sanitizeFolderName(`${bangkokDateDDMMYYYY()}_${claimDraft.claimant}_${claimDraft.siteName}_${claimDraft.model}_${symptomShort}`);
     let folderId;
     // v12.16 — แก้เคลมที่ไม่ยุ่งกับ Drive (ไม่เพิ่ม/ลบไฟล์ ไม่เปลี่ยนผู้ดูแล Product) → บันทึกลง Firestore ได้เลย ไม่ต้องรอขอสิทธิ์ Google Drive (เดิมหน้าต่างขอสิทธิ์ถูกบล็อก/token หมดอายุ ทำให้แก้แค่วันที่ก็บันทึกไม่ได้)
-    let _skipDrive = false, _claimSummarySkipped = false;
+    let _skipDrive = false;
     if(claimEditingId){
       try{
         const _oc = DATA.claims.find(x=>x.id===claimEditingId);
@@ -14180,9 +14202,6 @@ async function f1ClaimSave(){
         const oldAtts = CLAIM_ATTACHMENT_GROUPS.flatMap(g=>(oldClaim.attachments[g.key]||[]));
         orphanIdsAfterSave = oldAtts.map(a=>a.driveFileId || extractDriveFileId(a.url||'')).filter(f=>f && !newFileIds.has(f));
       }
-      // v12.16 — ถ้าข้ามขั้น Drive และยังไม่มี token → ล้าง summaryImageUrl เพื่อให้ถ่ายรูปสรุปใหม่ตอนย้ายเข้า Sheet (กันรูปเก่าที่วันที่ไม่ตรง)
-      const _tokOkEdit = !!(driveAccessToken && Date.now() < driveTokenExpiry - 3*60*1000) || driveTokenRestore();
-      if(_skipDrive && !_tokOkEdit) fields.summaryImageUrl = '';
       await fsUpdateClaim(claimEditingId, fields);
       _claimDbSaved = true; // v11.77 — บันทึกขึ้น Firestore แล้ว: ล้างรายการค้างส่งของเคลมนี้ (ถ้ามี)
       try{ await f1ObDel('obe_'+claimEditingId); if(claimOutboxId && claimOutboxId!=='obe_'+claimEditingId) await f1ObDel(claimOutboxId); }catch(_){} claimOutboxId = null; try{ f1ObRefreshPill(); }catch(_){}
@@ -14194,9 +14213,7 @@ async function f1ClaimSave(){
       }
       const c = DATA.claims.find(x=>x.id===claimEditingId); if(c) Object.assign(c, fields);
       // อัปเดตรูปสรุปเมื่อแก้ไขเคลม — ⚠ +1 Firestore write
-      if(_skipDrive && !_tokOkEdit){ _claimSummarySkipped = true; } else {
-        try{ await updateSummaryImageForClaim({ id:claimEditingId, ...fields }); } catch(imgErr){ console.warn('สร้างรูปสรุป (แก้ไขเคลม) ไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
-      }
+      try{ await updateSummaryImageForClaim({ id:claimEditingId, ...fields }); } catch(imgErr){ _f1SumErr = imgErr.message; }
     } else {
       fields.status = 'pending'; fields.createdAt = Date.now(); fields.serviceOrderNo = '';
       const newId = await fsAddClaim(fields);
@@ -14205,19 +14222,20 @@ async function f1ClaimSave(){
       _f1Created = []; f1TrackStop();
       liveUpsert('claims', { id:newId, ...fields }); // v9.34 — ไม่ push ซ้ำ
       // สร้างรูปสรุปครั้งแรกทันทีหลังบันทึกเคลมใหม่ — ⚠ +1 Firestore write
-      try{ await updateSummaryImageForClaim({ id:newId, ...fields }); } catch(imgErr){ console.warn('สร้างรูปสรุป (เคลมใหม่) ไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
+      try{ await updateSummaryImageForClaim({ id:newId, ...fields }); } catch(imgErr){ _f1SumErr = imgErr.message; }
     }
     clearPersistedClaimDraft(); // บันทึกขึ้น Firestore สำเร็จแล้ว ไม่ต้องเก็บร่างไว้อีกต่อไป
     $('claim-modal').classList.remove('show');
     renderClaimsView();
     renderEngMyClaimsList();
-    if(_f1ObQuiet) showToast('✓ ส่งเคลมที่ค้างไว้สำเร็จแล้ว'); else { showClaimSuccessSummary(fields); if(_claimSummarySkipped) showToast('ℹ บันทึกแล้ว — รูปสรุปจะอัปเดตตอนย้ายเข้า Sheet'); }
+    { const _sn = f1SumNote(); if(_f1ObQuiet) showToast('✓ ส่งเคลมที่ค้างไว้สำเร็จแล้ว'+_sn); else { showClaimSuccessSummary(fields); if(_sn) showToast('⚠ บันทึกเคลมแล้ว'+_sn); } }
   }catch(e){
     f1TrackStop(); let _rbN = 0; try{ _rbN = await f1RollbackCreated(); }catch(_){}
+    const _why = f1ObNoteErr(e); // v12.82 — สาเหตุภาษาไทย ใช้ทั้งข้อความแจ้งและปุ่มค้างส่ง
     let _obSaved=false; if(!_claimDbSaved){ try{ await f1ObEnqueueClaim(); _obSaved=true; }catch(_){} }
     // บันทึกไม่สำเร็จ (เช่นเน็ตหลุดระหว่างอัปโหลด) — จงใจไม่ลบร่างที่ autosave ไว้ ผู้ใช้เปิดฟอร์มนี้ใหม่แล้วกู้คืนข้อมูลมากรอกซ้ำ/ลองบันทึกใหม่ได้ทันที ไม่ต้องพิมพ์ใหม่ทั้งหมด
-    if(_f1ObQuiet) console.warn('Outbox auto-send ไม่สำเร็จ:', e.message); else showToast('⚠ บันทึกไม่สำเร็จ: '+e.message+(_rbN>0?' · ยกเลิกไฟล์ที่อัปโหลดค้างไว้แล้ว '+_rbN+' ไฟล์':'')+(_obSaved?' · 📤 เก็บเคลมพร้อมไฟล์แนบไว้ในเครื่องแล้ว ถ้าปิดฟอร์มจะมีปุ่ม "เคลมค้างส่ง" มุมซ้ายล่างให้กดส่งใหม่':' (ข้อมูลที่กรอกไว้ยังอยู่ในร่าง ลองบันทึกใหม่ได้)'));
-    if(_obSaved && !_f1ObQuiet){ try{ alert(F1_OB_WARN); }catch(_){} } // v11.77 — เตือนชัดๆ ว่ายังไม่ได้ส่ง ห้ามล้างข้อมูลเบราว์เซอร์
+    if(_f1ObQuiet) console.warn('Outbox auto-send ไม่สำเร็จ:', e.message); else showToast('⚠ บันทึกไม่สำเร็จ '+_why+(_rbN>0?' · ยกเลิกไฟล์ที่อัปโหลดค้างไว้แล้ว '+_rbN+' ไฟล์':'')+(_obSaved?' · 📤 เก็บเคลมพร้อมไฟล์แนบไว้ในเครื่องแล้ว ถ้าปิดฟอร์มจะมีปุ่ม "เคลมค้างส่ง" มุมซ้ายล่างให้กดส่งใหม่':' (ข้อมูลที่กรอกไว้ยังอยู่ในร่าง ลองบันทึกใหม่ได้)'));
+    if(_obSaved && !_f1ObQuiet){ try{ alert(F1_OB_WARN.replace('\n\n','\n\n'+_why+'\n\n')); }catch(_){} } // v11.77 — เตือนชัดๆ ว่ายังไม่ได้ส่ง ห้ามล้างข้อมูลเบราว์เซอร์
   } finally {
     btn.disabled=false; btn.style.opacity='';
     hideLoadingOverlay();
@@ -14272,6 +14290,8 @@ function buildClaimSummaryHTML(c){
 // (v8.88) driveDeleteFile ตัวซ้ำที่กลืน error ถูกลบออกแล้ว — ใช้ตัวเดียวด้านบน (ใกล้ extractDriveFileId)
 // จับภาพ element → อัปโหลดเป็น PNG ไปยัง Drive folder → คืน {fileId, url}
 // el: DOM element ที่จะ capture; driveFolderUrl: URL ของโฟลเดอร์ปลายทาง
+let _f1SumErr = ''; // v12.82 — สาเหตุล่าสุดที่รูปสรุปเคลมไม่ขึ้น Drive (ข้อมูลเคลมบันทึกแล้ว)
+function f1SumNote(){ const x = _f1SumErr; _f1SumErr = ''; return x ? ' · ⚠ แต่รูปสรุปยังไม่ขึ้น Drive '+(/สาเหตุ:/.test(x)?x:'สาเหตุ: '+x) : ''; }
 async function captureElementAndUploadToDrive(el, driveFolderUrl){
   if(!el || typeof html2canvas !== 'function'){ console.warn('captureElementAndUploadToDrive: html2canvas ไม่พร้อม'); return {fileId:'',url:''}; }
   const canvas = await html2canvas(el, { backgroundColor:'#ffffff', scale: 2, useCORS: true });
@@ -14282,43 +14302,14 @@ async function captureElementAndUploadToDrive(el, driveFolderUrl){
     const m = driveFolderUrl.match(/\/folders\/([a-zA-Z0-9_-]+)/);
     if(m) folderId = m[1];
   }
-  { const _fn = `สรุปเคลม_${bangkokDateDDMMYYYY()}.png`;
-    try{ const _id = await drvUploadBlob(blob, _fn, 'image/png', folderId || DRIVE_ROOT_FOLDER_ID, true); return { fileId:_id, url:`https://drive.google.com/file/d/${_id}/view` }; }
-    catch(e){ if(!drvFallbackOk(e)){ console.warn('อัปโหลดรูปสรุปไม่สำเร็จ:', e.message); return {fileId:'',url:''}; } } }
-  drvNoUserToken();
-  const token = await ensureDriveAccess();
-  const fileName = `สรุปเคลม_${bangkokDateDDMMYYYY()}.png`;
-  const boundary = 'f1service_boundary_'+Date.now();
-  const metaJson = JSON.stringify({ name: fileName, mimeType:'image/png', ...(folderId ? {parents:[folderId]} : {}) });
-  const meta = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metaJson}\r\n--${boundary}\r\nContent-Type: image/png\r\n\r\n`;
-  const tail = `\r\n--${boundary}--`;
-  const metaBytes = new TextEncoder().encode(meta);
-  const tailBytes = new TextEncoder().encode(tail);
-  const pngBytes = new Uint8Array(await blob.arrayBuffer());
-  const combined = new Uint8Array(metaBytes.length + pngBytes.length + tailBytes.length);
-  combined.set(metaBytes, 0);
-  combined.set(pngBytes, metaBytes.length);
-  combined.set(tailBytes, metaBytes.length + pngBytes.length);
-  const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', {
-    method:'POST',
-    headers:{ Authorization:`Bearer ${token}`, 'Content-Type':`multipart/related; boundary=${boundary}` },
-    body: combined
-  });
-  if(!uploadRes.ok){ console.warn('อัปโหลดรูปสรุปไม่สำเร็จ:', await googleApiErrorMessage(uploadRes)); return {fileId:'',url:''}; }
-  const uploadData = await uploadRes.json();
-  try{
-    await fetch(`https://www.googleapis.com/drive/v3/files/${uploadData.id}/permissions`, {
-      method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
-      body: JSON.stringify({ role:'reader', type:'anyone' })
-    });
-  } catch(e){ console.warn('ตั้งสิทธิ์รูปสรุปไม่สำเร็จ:', e.message); }
-  const url = uploadData.webViewLink || `https://drive.google.com/file/d/${uploadData.id}/view`;
-  return { fileId: uploadData.id||'', url };
+  const _id = await drvUploadBlob(blob, `สรุปเคลม_${bangkokDateDDMMYYYY()}.png`, 'image/png', folderId || DRIVE_ROOT_FOLDER_ID, true); // v12.82 — พลาดแล้ว throw พร้อมสาเหตุ (เดิมเงียบ)
+  return { fileId:_id, url:`https://drive.google.com/file/d/${_id}/view` };
 }
 // อัปเดตรูปสรุปเคลมใน Drive: ลบรูปเก่า → render ใน hidden div → capture → อัปโหลดใหม่ → บันทึก fileId ลง Firestore
 // ⚠ QUOTA: เขียน Firestore 1 ครั้งต่อการอัปเดตสถานะ (ใช้ quota ~1 write / status change)
 async function updateSummaryImageForClaim(c){
   // ดึง summaryImageFileId จาก DATA.claims ด้วย เพื่อกันกรณี c เป็น draft/copy ที่ไม่มี field นี้
+  _f1SumErr = '';
   const existingClaim = (DATA.claims||[]).find(x=>x.id===c.id);
   const oldFileId = c.summaryImageFileId || (existingClaim && existingClaim.summaryImageFileId) || '';
   // Render สรุปเคลมลงใน hidden div
@@ -14350,7 +14341,10 @@ async function updateSummaryImageForClaim(c){
       if(existingClaim && existingClaim!==c){ existingClaim.summaryImageFileId = result.fileId; existingClaim.summaryImageUrl = result.url; } // v8.90 — อัปเดตสำเนาใน DATA.claims ด้วย กันรอบหน้าไม่เห็น id เดิมแล้วรูปเก่าค้าง Drive
       // v8.90 — ลบรูปเก่า "หลัง" ได้รูปใหม่และบันทึกสำเร็จแล้วเท่านั้น (เดิมลบก่อน ถ้าถ่าย/อัปโหลดพลาดเคลมจะเหลือ id ที่ไม่มีไฟล์)
       if(oldFileId && oldFileId!==result.fileId){ try{ await driveDeleteFile(oldFileId); }catch(e){ console.warn('ลบรูปสรุปเก่าไม่สำเร็จ:', e.message); showToast('⚠ ลบรูปสรุปเก่าใน Drive ไม่สำเร็จ: '+e.message); } }
-    } catch(e){ console.warn('บันทึก summaryImageFileId ลง Firestore ไม่สำเร็จ:', e.message); }
+    } catch(e){ // v12.82 — บันทึกลิงก์รูปไม่ได้ = ลบรูปที่เพิ่งขึ้น ไม่ทิ้งไฟล์ลอย + แจ้งผู้ใช้
+      if(c.summaryImageFileId !== result.fileId){ try{ await driveDeleteFile(result.fileId); }catch(_){} }
+      throw e;
+    }
   }
   return result;
 }
@@ -15098,10 +15092,10 @@ function openClaimDetail(id){
         await sdk.updateDoc(sdk.doc(db,'claims',c.id), upd); fsBumpClaimsActivity(); Object.assign(c, upd);
         updateLoadingOverlayText('กำลังแจ้งเตือนและอัปเดตรูปสรุป...');
         try{ await fsUpsertClaimNotice(c); }catch(nErr){ console.warn('แจ้งเตือนหลังเปลี่ยนประเภทไม่สำเร็จ (ไม่กระทบหลัก):', nErr.message); }
-        try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปหลังเปลี่ยนประเภทไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
+        try{ await updateSummaryImageForClaim(c); } catch(imgErr){ _f1SumErr = imgErr.message; }
         hideLoadingOverlay();
         $('claim-detail-modal').classList.remove('show'); renderClaimsView();
-        showToast(toClaim ? '✓ เปลี่ยนเป็น "เคลมอะไหล่" เรียบร้อยแล้ว (สถานะ: รอเคลม)' : '✓ เปลี่ยนเป็น "แจ้งปัญหา" เรียบร้อยแล้ว');
+        showToast((toClaim ? '✓ เปลี่ยนเป็น "เคลมอะไหล่" เรียบร้อยแล้ว (สถานะ: รอเคลม)' : '✓ เปลี่ยนเป็น "แจ้งปัญหา" เรียบร้อยแล้ว')+f1SumNote());
       }catch(e){ hideLoadingOverlay(); showToast('⚠ เปลี่ยนประเภทไม่สำเร็จ: '+e.message); }
     };
     if($('claim-detail-to-claim-btn')) $('claim-detail-to-claim-btn').addEventListener('click', ()=>convertClaimType('claim'));
@@ -15126,10 +15120,10 @@ function openClaimDetail(id){
         showLoadingOverlay('กำลังเตรียมย้ายไป Google Sheet...'); // v12.81 — เปิดค้างไว้จนย้ายเสร็จ (เดิมช่วงทำรูปสรุปไม่มีหน้าจอโหลด)
         try{
           await fsUpsertClaimNotice(c); // บันทึกแจ้งเตือนสถานะสุดท้ายไว้ก่อนย้าย/ลบเคลมหลัก กันแจ้งเตือนหาย
-          try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปก่อน archive ไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
+          try{ await updateSummaryImageForClaim(c); } catch(imgErr){ _f1SumErr = imgErr.message; }
           await archiveClaimToSheetAndDelete(c);
           $('claim-detail-modal').classList.remove('show'); renderClaimsView();
-          showToast('✓ ย้ายเคลมนี้ไป Google Sheet แล้ว');
+          showToast('✓ ย้ายเคลมนี้ไป Google Sheet แล้ว'+f1SumNote());
         }catch(e){
           showToast('⚠ ย้ายไป Sheet ไม่สำเร็จ: '+e.message);
           renderClaimsView(); openClaimDetail(c.id);
@@ -16375,18 +16369,7 @@ document.addEventListener('error', e=>{
 async function exShareImages(qs, quiet){
   const ids = Array.from(new Set((qs||[]).map(q=>driveFileIdFromUrl(q.imageUrl)).filter(Boolean)));
   if(!ids.length){ if(!quiet) showToast('ชุดนี้ไม่มีข้อที่แนบรูป'); return { ok:0, fail:0 }; }
-  try{ const r = await examApiRetry('drvShare', { ids }); return { ok: r.ok||0, fail: (r.failed||[]).length, failedIds: (r.failed||[]).map(x=>String(x&&x.id||x)) }; } // v10.92 — ตั้งสิทธิ์ผ่านเซิร์ฟเวอร์ (ไฟล์เป็นของ engfirmer)
-  catch(e){ if(!/ไม่รู้จัก|unknown|action/i.test(String(e&&e.message||''))) throw e; }
-  if(!(await exEnsureDrive())) return { ok:0, fail:ids.length, skipped:true };
-  const token = await ensureDriveAccess();
-  let ok = 0, fail = 0; const failedIds = [];
-  for(const id of ids){
-    try{
-      const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}/permissions`, { method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body: JSON.stringify({ role:'reader', type:'anyone' }) });
-      if(r.ok) ok++; else { fail++; failedIds.push(id); }
-    }catch(e){ fail++; failedIds.push(id); }
-  }
-  return { ok, fail, failedIds };
+  const r = await examApiRetry('drvShare', { ids }); return { ok: r.ok||0, fail: (r.failed||[]).length, failedIds: (r.failed||[]).map(x=>String(x&&x.id||x)) }; // ผ่านเซิร์ฟเวอร์ (ไฟล์เป็นของ engfirmer)
 }
 /* v12.74 — บอกเลขข้อที่รูปมีปัญหา (ตั้งสิทธิ์ไม่ได้ = ไฟล์หาย/ไม่ใช่ของ engfirmer) */
 function exBrokenImageNos(qs, failedIds){
@@ -18228,20 +18211,6 @@ async function exaSaveQ_(){
 }
 /* ---------- ขอสิทธิ์ Google Drive ด้วยปุ่มที่ผู้ใช้กดเอง (เบราว์เซอร์บล็อกป๊อปอัปถ้าไม่ได้มาจากการกด เช่น หลังเลือกไฟล์) ---------- */
 function exDriveReady(){ try{ return !!((driveAccessToken && Date.now() < driveTokenExpiry - 3*60*1000) || (!driveAccessToken && driveTokenRestore())); }catch(e){ return false; } }
-function exEnsureDrive(){
-  if(exDriveReady()) return Promise.resolve(true);
-  return new Promise(resolve=>{
-    const ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
-    ov.innerHTML = '<div style="background:var(--panel,#fff);color:var(--text,#222);border-radius:14px;padding:18px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.5;"><b>เชื่อมต่อ Google Drive</b><div class="ex-hint" style="margin:6px 0 12px;">ต้องอนุญาตให้แอปเข้า Google Drive ก่อนอัปโหลดไฟล์ (ทำครั้งเดียวต่อรอบการใช้งาน) กดปุ่มด้านล่าง แล้วเลือกอนุญาตในหน้าต่างของ Google</div><div class="ex-hint" id="exdrv-err" style="color:var(--red);display:none;margin-bottom:8px;"></div><div style="display:flex;gap:8px;"><button class="btn btn-primary" id="exdrv-go" style="flex:1;min-height:48px;justify-content:center;">🔗 เชื่อมต่อ Google Drive</button><button class="btn btn-ghost" id="exdrv-no" style="min-height:48px;">ยกเลิก</button></div></div>';
-    document.body.appendChild(ov);
-    const done = v=>{ ov.remove(); resolve(v); };
-    ov.querySelector('#exdrv-no').onclick = ()=>done(false);
-    ov.querySelector('#exdrv-go').onclick = ()=>{ // เรียกใน event ของการกดโดยตรง → ป๊อปอัปไม่ถูกบล็อก
-      ensureDriveAccess().then(()=>done(true)).catch(e=>{ const m = ov.querySelector('#exdrv-err'); m.style.display = 'block'; m.textContent = e.message + ' — ลองกดอีกครั้ง (ถ้าไม่ขึ้นหน้าต่าง ให้เปิดอนุญาตป๊อปอัปของเว็บนี้ที่แถบที่อยู่)'; });
-    };
-  });
-}
 async function exaStageImage(file){ // เลือกรูป = แค่บีบอัดและพรีวิว ยังไม่อัปโหลด
   const comp = await compressImage(file); const blob = comp.blob || file;
   let hash = '';
@@ -18252,8 +18221,7 @@ async function exaStageImage(file){ // เลือกรูป = แค่บ�
   return EXA_IMG.get(key).url || key;
 }
 async function exaUploadBlob(blob){
-  const exams = await driveFindOrCreateFolder('Exams', DRIVE_ROOT_FOLDER_ID);
-  const sub = await driveFindOrCreateFolder(sanitizeFolderName(EXA.set.title || 'ข้อสอบ'), exams);
+  const sub = await driveEnsurePath(['Exams', EXA.set.title || 'ข้อสอบ']);
   const url = await driveUploadLargeFile(blob, 'q_'+Date.now()+'.jpg', sub);
   let sh = { fail:1 };
   for(let i = 0; i < 3 && sh.fail; i++){ try{ sh = await exShareImages([{ imageUrl:url }], true); }catch(e){ sh = { fail:1 }; } if(sh.fail) await new Promise(r=>setTimeout(r, 600*(i+1))); }
@@ -18270,7 +18238,6 @@ async function exaResolveImages(list){ // อัปโหลดเฉพาะ�
   const keys = new Map();
   list.forEach(d=>exaImgRefs(d).forEach(([o,k])=>{ if(!keys.has(o[k])) keys.set(o[k], d); }));
   if(!keys.size) return;
-  if(!(await exEnsureDrive())) throw new Error('ยังไม่ได้เชื่อมต่อ Google Drive');
   let n = 0;
   for(const [key, d] of keys){
     n++;
@@ -20426,7 +20393,6 @@ async function traFlushStage(opts){
   TRA.saving = true;
   let shown = false, done = 0, ok = false, mfrCounted = 0;
   try{
-    if(!(await exEnsureDrive())) return false; // เชื่อม Google Drive ให้เสร็จก่อนเริ่ม — ยังไม่ขึ้นหน้าจอโหลดจนกว่าจะเชื่อมแล้ว
     showLoadingOverlay(`กำลังอัปโหลด 0/${total}...`); shown = true;
     const bump = ()=>{ done++; exOverlayText(`กำลังอัปโหลด ${done}/${total}...`); };
     if(st.photos.length){
@@ -20490,10 +20456,7 @@ async function traDoMfr(s, regId, file, models){
   return counted;
 }
 async function trSessionFolder(s, sub){
-  const root = await driveFindOrCreateFolder('Training', DRIVE_ROOT_FOLDER_ID);
-  const p = await driveFindOrCreateFolder(sanitizeFolderName(s.category||'อื่นๆ'), root);
-  const f = await driveFindOrCreateFolder(sanitizeFolderName(s.startDate+' '+s.title), p);
-  return sub ? await driveFindOrCreateFolder(sub, f) : f;
+  return driveEnsurePath(['Training', s.category||'อื่นๆ', s.startDate+' '+s.title].concat(sub ? [sub] : [])); // v12.82 — คำขอเดียวทั้งสาย
 }
 async function trDriveMove(fileId, newParent){
   await examApiRetry('drvMove', { fileId, parentIds: [newParent] }); // v10.92 — ย้ายผ่านเซิร์ฟเวอร์ (เจ้าของไฟล์คือ engfirmer)
@@ -20561,7 +20524,6 @@ async function traCloseSession(){
   // v12.50 — คนที่ใช้ใบเดิมใน Certificate: ส่งเป็นเหตุผลอัตโนมัติ ให้ระบบฝั่งเซิร์ฟเวอร์นับว่าครบ
   try{ traCloseModel(g).rows.forEach(x=>{ if(x.pre && !(reasons[x.r.regId]||x.r.closeReason||'').trim()) reasons[x.r.regId] = 'มีใบ Cer ผู้ผลิตใน Certificate แล้ว ('+(x.pre.fileName||'ไม่ระบุชื่อไฟล์')+')'; }); }catch(e){}
   if(!confirm('จบ Training "'+s.title+'" ?\nหลังปิดจะแก้รายชื่อ/เช็คชื่อ/ไฟล์ไม่ได้ (เปิดกลับได้ภายหลัง)')) return;
-  if(s.certType === 'manufacturer' && !(await exEnsureDrive())) return;
   // v10.52 — ถ้างานนี้ผูกรอบสอบไว้ ถามว่าจะปิดรอบสอบพร้อมกันไหม (ไม่ปิดอัตโนมัติ เผื่อให้ผู้ที่ยังไม่ผ่านสอบต่อ)
   let closeExam = false;
   if(s.examRoundId){ closeExam = confirm('ปิดรอบสอบที่ผูกไว้ด้วยไหม?\n\nตกลง = ปิดรอบสอบพร้อมจบ Training (ผู้ที่ยังไม่ผ่านจะสอบเพิ่มไม่ได้)\nยกเลิก = จบ Training อย่างเดียว ปล่อยรอบสอบเปิดต่อ (ไปกด "ปิดสอบ" เองทีหลังได้)'); }
@@ -20590,7 +20552,6 @@ async function traCloseSession(){
 async function traMfrSync(){
   const g = TRA.g, s = g.session;
   const files = (g.files||[]).filter(f=>f.kind==='mfrCert').map(f=>{ const r = g.regs.find(x=>x.regId===f.regId) || {}; return Object.assign({}, f, { email:String(r.email||'').toLowerCase(), name:r.name||'' }); });
-  if(!(await exEnsureDrive())) return;
   showLoadingOverlay('กำลังส่งเข้าแท็บ Certificate...');
   try{ const res = await trFinishMfr(s, files); hideLoadingOverlay(); alert('สำเร็จ '+res.ok+'/'+files.length+' ไฟล์'+(res.fail.length?'\nไม่สำเร็จ: '+res.fail.join(', '):'')); await traReload(true); }
   catch(e){ hideLoadingOverlay(); alert(e.message); }
@@ -22250,9 +22211,10 @@ window.rpClearEvidence = function(){
 };
 
 /* ---- Drive folder: Service Center / Return / [year] / [date]_[sender] ---- */
-async function ensureReturnPartsFolderPath(senderName){
+async function ensureReturnPartsFolderPath(senderName, at){ // v12.82 — at = วันที่สร้างรายการ (ตอนแก้ไขให้ลงโฟลเดอร์วันเดิม)
+  const d = at > 0 ? new Date(+at + 7*3600*1000).toISOString().slice(0,10) : bangkokDateFolder();
   // v11.09 — โครงสร้าง: Return / ปี / วันที่อัปโหลด / ชื่อผู้ส่ง (สร้างทั้งสายในคำขอเดียว) · โฟลเดอร์เดิมที่เป็น "วันที่_ชื่อ" ไม่ย้าย
-  return driveEnsurePath(['Return', String(currentYearAD()), bangkokDateFolder(), senderName || 'ไม่ระบุชื่อ']);
+  return driveEnsurePath(['Return', d.slice(0,4), d, senderName || 'ไม่ระบุชื่อ']);
 }
 
 /* ---- fsAddReturnPart → v8.50: บันทึกลง Firestore returnParts collection (pending) แทน Google Sheet ---- */
@@ -22564,8 +22526,8 @@ function certTypeLabel(t){ return t==='internal' ? 'ภายใน' : 'ผู�
 async function driveEnsurePath(names){ // v10.94 — หา/สร้างโฟลเดอร์ซ้อนกันทั้งสายในคำขอเดียว (ฝั่งเซิร์ฟเวอร์ล็อกกันซ้ำ) + แคชผลไว้
   const nm = names.map(sanitizeFolderName), ck = 'P::'+nm.join('/');
   if(_driveFolderCache.has(ck)) return _driveFolderCache.get(ck);
-  const r = await examApiRetry('drvPath', { parentId: DRIVE_ROOT_FOLDER_ID, names: nm });
-  _driveFolderCache.set(ck, r.id); return r.id;
+  const id = await drvPathCall(DRIVE_ROOT_FOLDER_ID, nm);
+  _driveFolderCache.set(ck, id); return id;
 }
 async function ensureCertificateFolderPath(certType, ownerName, category, model){
   // โครงสร้าง: Certificate / ชื่อผู้อัปโหลด / ภายใน|ผู้ผลิต / ประเภท / รุ่น
@@ -23025,7 +22987,7 @@ $('cert-detail-upload-input').addEventListener('change', async e=>{
   showLoadingOverlay(`กำลังอัปโหลด Certificate 1/${files.length}...`); // v8.90 — เรียกครั้งเดียว (ตัวนับ overlay) แล้วอัปเดตแค่ข้อความ
   // v11.13 — ไฟล์แรกทำก่อน (สร้างโฟลเดอร์/แคช) ที่เหลือพร้อมกันครั้งละ 3 · แต่ละไฟล์พลาดแยกกัน ไม่กระทบไฟล์อื่น
   let _cd = 0;
-  const _one = async f=>{ try{ await fsUploadCertificate(myUserEmail, ownerName, role, certType, category, model, f); ok++; }catch(err){ let q=false; if(f1ObRetryable(err)){ try{ await f1ObEnqueueCert({ role, certType, category, model, ownerName }, f); q=true; queued++; }catch(_){} } errs.push(f.name+': '+err.message+(q?' (เก็บไว้ในเครื่องแล้ว)':'')); } _cd++; updateLoadingOverlayText(`กำลังอัปโหลด Certificate ${_cd}/${files.length}...`); };
+  const _one = async f=>{ try{ await fsUploadCertificate(myUserEmail, ownerName, role, certType, category, model, f); ok++; }catch(err){ let q=false; if(f1ObRetryable(err)){ f1ObNoteErr(err); try{ await f1ObEnqueueCert({ role, certType, category, model, ownerName }, f); q=true; queued++; }catch(_){} } errs.push(f.name+': '+err.message+(q?' (เก็บไว้ในเครื่องแล้ว)':'')); } _cd++; updateLoadingOverlayText(`กำลังอัปโหลด Certificate ${_cd}/${files.length}...`); };
   if(files.length){ await _one(files[0]); await f1Pool(files.slice(1), _one, 3); }
   e.target.value = '';
   try{ await refreshCertCaches(role); }catch(err){ console.warn('refresh Cer ไม่สำเร็จ:', err.message); }
@@ -24462,19 +24424,15 @@ async function rpEditSave(){
   showLoadingOverlay('กำลังบันทึกการแก้ไข...');
   try{
     await initFirebase(); const sdk = window._firebaseSdk;
-    const token = await ensureDriveAccess();
     const oldFileIds = [...(d.driveFileIds||[])];
     if(oldFileIds.length===0){
       if(d.evidenceFileId) oldFileIds.push(d.evidenceFileId);
       (d.withdrawals||[]).forEach(w=>{ if(w.driveFileId) oldFileIds.push(w.driveFileId); });
     }
-    // หาโฟลเดอร์ปลายทาง: ใช้โฟลเดอร์ที่ไฟล์เดิมอยู่ ถ้าไม่มีไฟล์เดิมเลยค่อยสร้างตามชื่อผู้ส่ง
+    // v12.82 — โฟลเดอร์ปลายทาง: Return/ปี/วันที่สร้างรายการ/ชื่อผู้ส่ง (ที่เดียวกับตอนส่งครั้งแรก) ไม่ขอสิทธิ์ Drive ของผู้ใช้
     let folderId = null;
-    if(oldFileIds[0]){
-      try{ const g = await fetch(`https://www.googleapis.com/drive/v3/files/${oldFileIds[0]}?fields=parents&supportsAllDrives=true`, { headers:{ Authorization:`Bearer ${token}` } }); if(g.ok) folderId = ((await g.json()).parents||[])[0] || null; }catch(e){}
-    }
     const needUpload = rpEditWithdrawals.some(w=>w.file) || !!rpEditEvidenceFile;
-    if(!folderId && needUpload) folderId = await ensureReturnPartsFolderPath(d.senderName||d.senderEmail||'');
+    if(needUpload) folderId = await ensureReturnPartsFolderPath(d.senderName||d.senderEmail||'', d.createdAt);
 
     // v11.13 — ไฟล์ใหม่ทั้งหมดอัปโหลดพร้อมกันครั้งละ 3 ไฟล์ก่อน (พลาด → ลบที่ขึ้นไปแล้ว ข้อมูลเดิมไม่แตะ)
     const _pre = {}, _jobsE = [];
