@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.79
-  อัปเดตล่าสุด   : 17 ธันวาคม 2569 15:56 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.80
+  อัปเดตล่าสุด   : 19 ธันวาคม 2569 14:40 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -94,7 +94,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.79</title>
+<title>F1 Service — v12.80</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -337,7 +337,7 @@
   .empty p{font-size:12.5px;line-height:1.6;max-width:340px;margin:0 auto;}
 
   .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center;padding:16px;}
-  .global-loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+  .global-loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9600;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
   .global-loading-overlay.show{display:flex;}
   .global-loading-spinner{width:44px;height:44px;border:4px solid rgba(184,114,28,.25);border-top-color:var(--amber);border-radius:50%;animation:gls-spin .8s linear infinite;}
   @keyframes gls-spin{to{transform:rotate(360deg);}}
@@ -972,7 +972,7 @@ html.f1-fs-lock,html.f1-fs-lock body{overflow:hidden;overscroll-behavior:contain
 .lightbox-close,.lightbox-nav,.lightbox-counter{z-index:451 !important;}
 .gsi-overlay{z-index:460 !important;}
 .inapp-warning-panel{z-index:480 !important;}
-.global-loading-overlay{z-index:500 !important;}
+.global-loading-overlay{z-index:9600 !important;} /* v12.80 — ขึ้นทับหน้าต่าง tr-sheet (9000) และตัวเลือกเวลา/วันที่ (9500) */
 .toast{z-index:600 !important;}
 
 /* v10.93 — ปุ่ม "ย่อ" ทุกหน้า: หน้าตาเป็นปุ่มกดได้ชัดเจน + แถบปุ่มค้างบนสุดตอนเลื่อน · หัวตารางแนบใบ Cer ล็อกค้าง (ประเภท/รุ่น · ภายใน · ผู้ผลิต) */
@@ -2818,8 +2818,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.79";
-const APP_UPDATED_AT = "17 ธันวาคม 2569 15:56 น. เวลาไทย";
+const APP_VERSION = "12.80";
+const APP_UPDATED_AT = "19 ธันวาคม 2569 14:40 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -4947,7 +4947,7 @@ async function googleApiErrorMessage(res){
    สเปรดชีตกลาง 1 ไฟล์ แต่แยกเป็น "แท็บ" (sheet tab) ย่อยตามผู้ดูแล Product — เคลมของ Product ไหน ใครเป็นผู้ดูแล Product นั้น (ownerOf) แถวจะถูกเก็บไว้ในแท็บของคนนั้น
    ทำให้แต่ละ Sup Product เปิดดูประวัติเคลมที่จบแล้วของ Product ตัวเองได้ตรงๆ โดยไม่ปนกับ Product คนอื่น */
 const CLAIMS_SHEET_NAME = 'บันทึกเคลมอะไหล่ (จบเคสแล้ว)';
-const CLAIMS_SHEET_HEADERS = ['วันที่พบปัญหา','วันที่ได้รับอะไหล่/จบเคส','ผู้เคลม','สถานที่','Product','รุ่น','S/N','แจ้งอาการเสีย','Part number','Part name','จำนวนอะไหล่','Service Order','Counter Test','เลขใบยืม','ช่างส่งคืน','ได้รับจากผู้ผลิต','ส่งคืนผู้ผลิต','รูปสรุปบันทึกเคลม','ลิงก์โฟลเดอร์ไฟล์แนบใน Drive','สถานะจบเคส','หมายเหตุ','วันที่ทำเคลม/เปิดเคส'];
+const CLAIMS_SHEET_HEADERS = ['วันที่พบปัญหา','วันที่ได้รับอะไหล่/จบเคส','ผู้เคลม','สถานที่','Product','รุ่น','S/N','แจ้งอาการเสีย','Part number','Part name','จำนวนอะไหล่','Service Order','Counter Test','เลขใบยืม','ช่างส่งคืน','ได้รับจากผู้ผลิต','ส่งคืนผู้ผลิต','รูปสรุปบันทึกเคลม','ลิงก์โฟลเดอร์ไฟล์แนบใน Drive','สถานะจบเคส','หมายเหตุ','วันที่ทำเคลม/เปิดเคส','ผู้บันทึกข้อมูล','Job Factorium','วิธีการแก้ไข','วันที่รับแจ้ง (เข้าแอป)','ข้อมูลสำรองเต็ม (JSON)']; // v12.80 — 5 คอลัมน์ท้าย = ข้อมูลที่เดิมไม่ลง Sheet (ช่อง JSON = สำเนาข้อมูลเต็มของเคส ใช้ดึงกลับเข้าแอป)
 let _claimsSheetIdCache = null;
 let _claimsSheetInFlight = null;
 // บันทึก spreadsheetId + gid ของแต่ละแท็บ ลง Firestore (meta/claimsSheet) กันต้องยิง Sheets API ค้นหาใหม่ทุกครั้ง — ไม่ critical ถ้าเขียนไม่สำเร็จ (แค่แคชหาย ต้องหาใหม่รอบหน้า ไม่กระทบข้อมูลเคลม)
@@ -5182,9 +5182,16 @@ async function applyClaimsSheetFormatting(spreadsheetId, gid, numCols, isNewTab=
 // v12.05 — ต้องกรอก "วันที่เคลม" ก่อนจบเคส: รายการเคลมทุกอัน + รายการแจ้งปัญหาที่มีอะไหล่/เลข Service Order (แจ้งปัญหาล้วนๆ ไม่ต้อง)
 // v12.07 — "วันที่ได้รับอะไหล่/จบเคส" (closeDate) ใช้เหมือนกันทุกรายการ (เคลม + แจ้งปัญหา) และบังคับกรอกก่อนจบเคสทุกอัน — claimDate คือชื่อเก่าที่เคยบันทึกไว้ ยังอ่านต่อได้
 // v12.63 — เคลมอะไหล่: "วันที่ได้รับอะไหล่/จบเคส" = วันที่ได้รับจากผู้ผลิต (ตัดช่องกรอกแยกออก) · แจ้งปัญหา: ใช้วันที่จบเคสเดิม
-function closeDateOf(c){ if(!c) return ''; if(c.type!=='report' && c.mfrReceivedDate) return c.mfrReceivedDate; return c.closeDate || c.claimDate || ''; }
+function closeDateOf(c){ if(!c) return ''; if(c.type!=='report') return c.mfrReceivedDate || ''; /* v12.80 — เคลมอะไหล่: ใช้วันที่ได้รับจากผู้ผลิตอย่างเดียว ไม่ถอยไปใช้ closeDate/claimDate เก่า (ค่าเก่าค้างแล้วแก้ไม่ได้) */ return c.closeDate || c.claimDate || ''; }
 // v12.03 — ข้อความ "สถานะจบเคส" ในชีต: เสร็จสิ้น / ถูกปฏิเสธ / ยกเลิก (+ เหตุผลถ้ามี)
 function claimCloseStatusText(c){ const l = claimStatusInfo(c.status).label; return (c.status==='rejected' && c.closeReason) ? `${l} — ${c.closeReason}` : l; }
+// v12.80 — 5 คอลัมน์ท้ายตาราง: ผู้บันทึก · Job Factorium · วิธีการแก้ไข · วันที่รับแจ้ง · สำเนาเต็ม (JSON, เกิน 45,000 ตัวอักษรไม่ใส่ — ยังมีสำเนาในโน้ตช่อง A)
+function claimSheetExtra(c){
+  const d = Object.assign({}, c); ['sheetSpreadsheetId','sheetTabTitle','sheetRowIndex','sheetRowCount'].forEach(k=>delete d[k]);
+  let j = ''; try{ j = JSON.stringify(d); }catch(_){ j = ''; } if(j.length > 45000) j = '';
+  let created = ''; try{ if(c.createdAt) created = "'"+isoToDDMMYYYY(new Date(c.createdAt).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'})); }catch(_){}
+  return [c.submittedBy||'', c.jobFactorium||'', c.solution||'', created, j];
+}
 function buildClaimSheetRows(c, summaryImageUrl){
   const parts = (c.parts && c.parts.length > 0) ? c.parts : [{}]; // ถ้าไม่มี part ให้มี 1 แถวว่าง
   const sharedFirst = [
@@ -5216,12 +5223,12 @@ function buildClaimSheetRows(c, summaryImageUrl){
       c.note||'',                        // หมายเหตุ (v12.15)
       (isoToDDMMYYYY(c.openDate)||'') ? `'${isoToDDMMYYYY(c.openDate)}` : '',   // วันที่ทำเคลม/เปิดเคส (v12.19)
     ] : ['','','','','','','','','','',''];       // แถวถัดไป: ว่างทั้งหมดยกเว้น part cols
-    return [...sharedFirst, ...partCols, ...sharedLast];
+    return [...sharedFirst, ...partCols, ...sharedLast, ...(i === 0 ? claimSheetExtra(c) : ['','','','',''])];
   });
 }
 // buildReportSheetRows: เหมือน buildClaimSheetRows แต่คอลัมน์ชุดเล็กกว่า (ใช้กับ type==='report' — ไม่มีเลขใบยืม/ช่างส่งคืน/ได้รับจากผู้ผลิต/ส่งคืนผู้ผลิต เพราะไม่ใช่การเคลมกับผู้ผลิตจริง)
 // หัวตาราง 15 คอลัมน์: วันที่พบปัญหา | วันที่บันทึก | ผู้แจ้ง | สถานที่ | Product | รุ่น | S/N | Error message/อาการเสีย | Part number | Part name | จำนวนอะไหล่ | Counter Test | รูปสรุป | ลิงก์โฟลเดอร์ไฟล์แนบ
-const REPORT_SHEET_HEADERS = ['วันที่พบปัญหา','วันที่ได้รับอะไหล่/จบเคส','ผู้แจ้ง','สถานที่','Product','รุ่น','S/N','Error message/อาการเสีย','Part number','Part name','จำนวนอะไหล่','Counter Test','รูปสรุป','ลิงก์โฟลเดอร์ไฟล์แนบใน Drive','สถานะจบเคส','หมายเหตุ','วันที่ทำเคลม/เปิดเคส'];
+const REPORT_SHEET_HEADERS = ['วันที่พบปัญหา','วันที่ได้รับอะไหล่/จบเคส','ผู้แจ้ง','สถานที่','Product','รุ่น','S/N','Error message/อาการเสีย','Part number','Part name','จำนวนอะไหล่','Counter Test','รูปสรุป','ลิงก์โฟลเดอร์ไฟล์แนบใน Drive','สถานะจบเคส','หมายเหตุ','วันที่ทำเคลม/เปิดเคส','ผู้บันทึกข้อมูล','Job Factorium','วิธีการแก้ไข','วันที่รับแจ้ง (เข้าแอป)','ข้อมูลสำรองเต็ม (JSON)'];
 function buildReportSheetRows(c, summaryImageUrl){
   const parts = (c.parts && c.parts.length > 0) ? c.parts : [{}];
   const sharedFirst = [
@@ -5239,7 +5246,7 @@ function buildReportSheetRows(c, summaryImageUrl){
       c.note||'',                        // หมายเหตุ (v12.15)
       (isoToDDMMYYYY(c.openDate)||'') ? `'${isoToDDMMYYYY(c.openDate)}` : '',   // วันที่ทำเคลม/เปิดเคส (v12.19)
     ] : ['','','','','',''];
-    return [...sharedFirst, ...partCols, ...sharedLast];
+    return [...sharedFirst, ...partCols, ...sharedLast, ...(i === 0 ? claimSheetExtra(c) : ['','','','',''])];
   });
 }
 // (v7.99) ลบ fixOldHyperlinkCellsInSheet() แล้ว — ปุ่มที่เรียกมันถูกลบใน v7.94 ไม่มี call site เหลือ
@@ -5299,7 +5306,7 @@ function shClaimFromRows(header, rows, isReport){
     problemDate:shDateIso(get(f,'วันที่พบปัญหา')), openDate:shDateIso(get(f,'วันที่ทำเคลม/เปิดเคส')),
     serviceOrderNo:get(f,'Service Order'), loanSlipNo:get(f,'เลขใบยืม'),
     techReturnDate:shDateIso(get(f,'ช่างส่งคืน')), mfrReceivedDate:shDateIso(get(f,'ได้รับจากผู้ผลิต')), mfrReturnDate:shDateIso(get(f,'ส่งคืนผู้ผลิต')),
-    closeDate:shDateIso(get(f,'วันที่ได้รับอะไหล่/จบเคส')), note:get(f,'หมายเหตุ'),
+    closeDate:isReport ? shDateIso(get(f,'วันที่ได้รับอะไหล่/จบเคส')) : '', note:get(f,'หมายเหตุ'), jobFactorium:get(f,'Job Factorium'), solution:get(f,'วิธีการแก้ไข'), submittedBy:get(f,'ผู้บันทึกข้อมูล'), /* v12.80 — เคลมอะไหล่ใช้ mfrReceivedDate ไม่เอาคอลัมน์นี้ไปใส่ closeDate */
     summaryImageUrl:url(get(f,'รูปสรุปบันทึกเคลม','รูปสรุป')), driveFolderUrl:url(get(f,'ลิงก์โฟลเดอร์ไฟล์แนบใน Drive')) };
   c.createdAt = Date.parse((c.openDate||c.problemDate||'')+'T09:00:00+07:00') || Date.now();
   return c;
@@ -5312,14 +5319,16 @@ async function shRestoreRec(start){
   try{
     const q = "'"+tab.title.replace(/'/g,"''")+"'";
     const get = async rng=>(await shApi(`${SHM.sheetId}/values/${encodeURIComponent(q+'!'+rng)}?valueRenderOption=FORMULA`)).values||[];
-    const rows = await get(`A${rec.start}:Z${rec.start+rec.count-1}`);
+    const rows = await get(`A${rec.start}:AA${rec.start+rec.count-1}`); // v12.80 — AA = คอลัมน์ JSON สำเนาเต็ม
     if(JSON.stringify((rows[0]||[]).slice(0,8)) !== JSON.stringify(rec.row.slice(0,8))) throw new Error('แถวใน Sheet เปลี่ยนไปแล้ว — เปิดรายการใหม่อีกครั้ง');
     const snap = await shReadSnapshot(SHM.sheetId, tab.title, rec.start);
     let c = snap;
-    if(!c){ const header = (await get('1:1'))[0]||[]; c = shClaimFromRows(header, rows, tab.title.indexOf(' - แจ้งปัญหา - ')>=0); c.submittedBy = myUserEmail; }
+    if(!c){ try{ const jv = (rows[0]||[])[26]; if(typeof jv === 'string' && jv.charAt(0) === '{') c = JSON.parse(jv); }catch(_){ c = null; } } // v12.80 — ไม่มีโน้ต → ลองคอลัมน์ JSON ท้ายตาราง
+    const full = !!c;
+    if(!c){ const header = (await get('1:1'))[0]||[]; c = shClaimFromRows(header, rows, tab.title.indexOf(' - แจ้งปัญหา - ')>=0); c.submittedBy = c.submittedBy || myUserEmail; }
     const L = shRecLabel(SHM.kind, rec);
     hideLoadingOverlay();
-    if(!confirm(`ดึงรายการนี้กลับเข้าแอป?\n${L.head}\n${L.sub}\n\n${snap ? '• ได้ข้อมูลครบทั้งหมด' : '• รายการเก่า: ได้เท่าที่มีใน Sheet\n  (ไม่มีอธิบายปัญหา วิธีแก้ไข เลข Job Count รายชิ้น และวันที่รับแจ้งจริง)'}\n• แถวใน Google Sheet จะถูกเอาออก (ไฟล์ใน Drive ยังอยู่)\n• สถานะในแอป: เสร็จสิ้น (เปลี่ยนได้)`)){ SHM.busy = false; return; }
+    if(!confirm(`ดึงรายการนี้กลับเข้าแอป?\n${L.head}\n${L.sub}\n\n${full ? '• ได้ข้อมูลครบทั้งหมด' : '• รายการเก่า: ได้เท่าที่มีใน Sheet\n  (ไม่มีอธิบายปัญหา วิธีแก้ไข เลข Job Count รายชิ้น และวันที่รับแจ้งจริง)'}\n• แถวใน Google Sheet จะถูกเอาออก (ไฟล์ใน Drive ยังอยู่)\n• สถานะในแอป: เสร็จสิ้น (เปลี่ยนได้)`)){ SHM.busy = false; return; }
     showLoadingOverlay('กำลังดึงกลับเข้าแอป...');
     await initFirebase(); const sdk = window._firebaseSdk;
     const id = c.id || ('restored_' + Date.now().toString(36));
@@ -5338,7 +5347,7 @@ async function shRestoreRec(start){
     try{ _sheetDoneCountCache = {}; }catch(e){}
     try{ dxInvalidate(); }catch(e){}
     try{ renderClaimsView(); }catch(e){}
-    fsWriteLog(`ดึงเคสกลับจาก Sheet "${tab.title}" (${L.head})${snap?'':' · จากคอลัมน์'}`);
+    fsWriteLog(`ดึงเคสกลับจาก Sheet "${tab.title}" (${L.head})${full?'':' · จากคอลัมน์'}`);
     hideLoadingOverlay(); showToast(rowGone ? '✓ ดึงกลับเข้าแอปแล้ว' : '⚠ ดึงกลับแล้ว แต่แถวใน Sheet ยังอยู่ — ลบแถวในชีตเอง (อย่ากดปุ่มลบในหน้านี้ เพราะจะลบไฟล์ด้วย)');
     SHM.busy = false; await shLoadCurrent();
   }catch(e){ hideLoadingOverlay(); SHM.busy = false; showToast('⚠ ดึงกลับไม่สำเร็จ: '+e.message); }
@@ -14923,6 +14932,7 @@ function openClaimDetail(id){
     const claimFormCollect = ()=>{
       const o = { serviceOrderNo: ($('claim-detail-svo').value||'').trim(), note: ($('claim-detail-note').value||'').trim() };
       claimDateFieldsOf(c).forEach(f=>{ const v = ($(f.id).value||'').trim(); if(f.key==='closeDate'){ o.closeDate = v; o.claimDate = ''; } else o[f.key] = v; });
+      if(c.type!=='report'){ o.closeDate = ''; o.claimDate = ''; } // v12.80 — เคลมอะไหล่: เก็บค่าเก่าที่ค้างออก (วันที่รับอะไหล่ = ได้รับจากผู้ผลิต)
       return o;
     };
     // v12.70 — เปลี่ยนสถานะ = แก้ในฟอร์มเท่านั้น ยังไม่บันทึก · ปุ่ม "บันทึกข้อมูลเคลม" บันทึกทั้งสถานะ + Service Order + วันที่ + หมายเหตุครั้งเดียว · ไม่ทำรูปสรุปใหม่ (รูปสรุปไม่มีสถานะ)
@@ -18413,7 +18423,7 @@ function exaSummaryBodyHtml(d){
   return `<div class="ex-row"><button class="btn btn-ghost btn-sm" data-ex="summary" data-id="${exH(r.roundId)}">↻ รีเฟรช</button>
       ${d.hasPractical && d.counts.pracOpenable ? `<button class="btn btn-primary btn-sm" data-ex="openprac" data-id="${exH(r.roundId)}">▶ เริ่มสอบปฏิบัติ — เลือกผู้เข้าสอบ (${d.counts.pracOpenable} คนที่เริ่มได้)</button>` : ''}
       ${d.counts.pracwait ? `<button class="btn btn-ghost btn-sm" data-ex="gradelist" data-id="${exH(r.roundId)}">ประเมินปฏิบัติ (${d.counts.pracwait} คน)</button>` : ''}
-      <button class="btn btn-primary btn-sm" data-ex="issue" data-id="${exH(r.roundId)}" ${d.counts.passed?'':'disabled'}>🎓 ออกใบ Cer ผู้ที่ผ่าน</button></div>
+      ${(()=>{ const sn = EXA.syncedNo || {}; const n = (d.rows||[]).filter(x=>x.status==='passed' && !(x.certNo && sn[x.certNo])).length; return `<button class="btn btn-primary btn-sm" data-ex="issue" data-id="${exH(r.roundId)}" ${n && !EXA.issuing?'':'disabled'}>${n ? '📤 อัปโหลดใบ Cer เข้าระบบ ('+n+' ใบ)' : (d.counts.passed ? '✓ อัปโหลดใบ Cer เข้าระบบครบแล้ว' : '📤 อัปโหลดใบ Cer เข้าระบบ (0 ใบ)')}</button>`; })()}</div>
     ${exaPracPickHtml(d)}
     <div class="ex-stats">
       <div class="ex-stat"><b>${d.counts.eligible}</b><span>ผู้มีสิทธิ์</span></div><div class="ex-stat"><b style="color:var(--green)">${d.counts.passed}</b><span>ผ่านครบ</span></div>${d.mixed ? `<div class="ex-stat"><b style="color:var(--amber)">${d.counts.partial||0}</b><span>ผ่านบางส่วน</span></div>` : ''}
@@ -18519,8 +18529,10 @@ async function exaOpenPractical(roundId){
   }catch(e){ hideLoadingOverlay(); alert('สร้างรายการไม่สำเร็จ: '+e.message); }
 }
 async function exaIssueCerts(roundId){
-  if(!confirm('ออกใบ Cer เป็น PDF ให้ผู้ที่ผ่านของรอบนี้ (ที่ยังไม่มีใบ)?\nระบบจะเก็บไฟล์ใน Drive และเพิ่มเข้าแท็บ Certificate ของแต่ละคน')) return;
-  showLoadingOverlay('กำลังออกใบ Cer...');
+  if(EXA.issuing) return;
+  if(!confirm('อัปโหลดใบ Cer ของผู้ที่ผ่านเข้าระบบ?\nระบบจะออกใบที่ยังไม่มี เก็บไฟล์ใน Drive และเพิ่มเข้าแท็บ Certificate ของแต่ละคน (ใบที่อยู่ในระบบแล้วจะไม่ถูกอัปโหลดซ้ำ)')) return;
+  EXA.issuing = true;
+  showLoadingOverlay('กำลังอัปโหลดใบ Cer เข้าระบบ...');
   let made = 0, failed = [], unsynced = [];
   try{
     for(let guard=0; guard<20; guard++){
@@ -18534,13 +18546,11 @@ async function exaIssueCerts(roundId){
     try{ sy = await exWithTimeout(exSyncCertList(unsynced, exOverlayText), 45000, 'การเพิ่มเข้าแท็บ Certificate'); }
     catch(e){ sy = { wrote:0, lastErr:e.message }; }
     const wrote = sy.wrote;
-    hideLoadingOverlay();
-    let msg = `ออกใบ Cer ใหม่ ${made} ใบ`;
-    if(unsynced.length) msg += `\nเพิ่มเข้าแท็บ Certificate แล้ว ${wrote}/${unsynced.length} ใบ` + (sy.lastErr ? '\nสาเหตุ: '+sy.lastErr : '') + (wrote < unsynced.length ? '\n\nไม่ต้องกังวล: ใบ Cer ออกแล้ว และไฟล์อยู่ใน Drive แล้ว ผู้สอบเปิดดู/โหลดได้ที่หน้า "ข้อสอบ" และแท็บ Certificate ตามปกติ (ขั้นเขียน Firestore ไม่สำเร็จไม่กระทบการใช้งาน)' : '');
-    if(failed.length) msg += `\nออกไม่สำเร็จ ${failed.length} คน: ` + failed.map(f=>f.email+' ('+f.error+')').join(', ');
-    alert(msg);
+    if(!failed.length && wrote >= unsynced.length) exaMarkSynced();
+    hideLoadingOverlay(); EXA.issuing = false;
+    alert(exaCertMsg(made, unsynced, wrote, sy, failed));
     await exaGo('summary', roundId);
-  }catch(e){ hideLoadingOverlay(); alert('ออกใบ Cer ไม่สำเร็จ: '+e.message); }
+  }catch(e){ hideLoadingOverlay(); EXA.issuing = false; alert('อัปโหลดใบ Cer ไม่สำเร็จ: '+e.message); }
 }
 async function examApiRetry(action, payload, tries){ // v10.47 — เน็ตมือถือสะดุด: ลองใหม่อัตโนมัติ (ใช้กับงานที่ส่งซ้ำได้ปลอดภัย)
   let last; tries = tries || 3;
@@ -20146,7 +20156,7 @@ function traExamHtml(g){
     <div class="ex-hint">ข้อสอบจะเปิดเฉพาะเมื่อ Sup กด "เริ่มสอบ" · ผู้สอบไม่ผ่านสอบใหม่ได้เรื่อยๆ จนกว่า Sup กด "ปิดสอบ" · ผู้สอบผ่านจะได้ใบ Cer อัตโนมัติ</div></div>`;
   h += `<details class="tr-sec"><summary><b>ปรับเกณฑ์/เวลาสอบของงานนี้</b></summary><div class="tr-3"><div><label class="tr-lb">เกณฑ์ผ่าน % (ใช้กับส่วนที่ไม่ได้ตั้งแยก)</label><input class="tr-in" type="number" inputmode="numeric" id="tra-ex-pass" value="${e.passPercent}" min="1" max="100"></div><div><label class="tr-lb">เวลาปรนัยในแอพ (นาที, 0=ไม่จำกัด)</label><input class="tr-in" type="number" inputmode="numeric" id="tra-ex-dur" value="${e.durationMin}" min="0" max="600"></div></div><div class="ex-hint" style="margin-top:8px"><b>แยกเกณฑ์ ปรนัย / ปฏิบัติ</b> (ใช้เมื่อชุดมีข้อปฏิบัติ) · ปรนัยกับปฏิบัติสอบแยกกัน คนละเวลา คนละเกณฑ์ — ได้ใบ Cer เมื่อผ่านทั้งสองส่วน · ใส่ 0 = ใช้ "เกณฑ์ผ่าน" ด้านบน</div><div class="tr-3"><div><label class="tr-lb">เกณฑ์ปรนัย %</label><input class="tr-in" type="number" inputmode="numeric" id="tra-ex-wpass" value="${e.wPass||0}" min="0" max="100"></div><div><label class="tr-lb">เกณฑ์ปฏิบัติ %</label><input class="tr-in" type="number" inputmode="numeric" id="tra-ex-ppass" value="${e.pPass||0}" min="0" max="100"></div><div><label class="tr-lb">เวลาปฏิบัติ (นาที, 0=ไม่กำหนด)</label><input class="tr-in" type="number" inputmode="numeric" id="tra-ex-pracmin" value="${e.pracMin||0}" min="0" max="600"></div></div><div class="ex-act"><button class="btn btn-ghost" data-tr="exsave">💾 บันทึก</button></div><div class="ex-hint">มีผลกับการสอบที่เริ่มหลังจากนี้ (ผู้ที่กำลังสอบอยู่ใช้ค่าเดิม)</div></details>`;
   h += `<div id="tra-ex-sum">${e.summary ? exaSummaryBodyHtml(e.summary) : '<div class="ex-note">⏳ กำลังโหลดสรุปผล...</div>'}</div>
-    <div class="ex-hint">ใบ Cer ออกอัตโนมัติทันทีที่ผู้สอบผ่าน (ระบบตรวจซ้ำทุก 10 นาที) ปุ่ม "ออกใบ Cer" ไว้กดเมื่อมีใบค้าง · หน้านี้ใช้ส่วนเดียวกับหน้า "จัดการข้อสอบ → รอบสอบ → สรุปผล"</div>`;
+    <div class="ex-hint">ใบ Cer ออกอัตโนมัติทันทีที่ผู้สอบผ่าน (ระบบตรวจซ้ำทุก 10 นาที) ปุ่ม "อัปโหลดใบ Cer เข้าระบบ" ไว้กดเมื่อมีใบค้าง (ข้ามใบที่อยู่ในระบบแล้ว ไม่อัปโหลดซ้ำ) · หน้านี้ใช้ส่วนเดียวกับหน้า "จัดการข้อสอบ → รอบสอบ → สรุปผล"</div>`;
   return h;
 }
 async function traExamAct(op, extra){
@@ -20154,8 +20164,17 @@ async function traExamAct(op, extra){
   try{ await examApi('trExamAction', Object.assign({ sessionId:TRA.g.session.sessionId, op }, extra||{})); hideLoadingOverlay(); await traReload(true); showToast('✓ เรียบร้อย'); }
   catch(e){ hideLoadingOverlay(); alert(e.message); }
 }
+// v12.80 — ปุ่ม "อัปโหลดใบ Cer เข้าระบบ": ออกใบที่ค้าง + เขียนเข้าแท็บ Certificate ของช่าง · ใบที่อยู่ในระบบแล้วถูกข้ามอัตโนมัติ (ไม่ซ้ำ) · กันกดซ้ำระหว่างทำงาน
+function exaMarkSynced(){ try{ EXA.syncedNo = EXA.syncedNo || {}; ((EXA.sumCur && EXA.sumCur.rows) || []).forEach(x=>{ if(x.certNo) EXA.syncedNo[x.certNo] = 1; }); }catch(_){} }
+function exaCertMsg(made, unsynced, wrote, sy, failed){
+  let msg = (made || unsynced.length) ? 'ออกใบ Cer ใหม่ '+made+' ใบ' : 'ใบ Cer ของทุกคนที่ผ่านอยู่ในระบบแล้ว — ไม่มีอะไรต้องอัปโหลดซ้ำ';
+  if(unsynced.length) msg += '\nอัปโหลดเข้าแท็บ Certificate แล้ว '+wrote+'/'+unsynced.length+' ใบ' + (sy.lastErr ? '\nสาเหตุ: '+sy.lastErr : '') + (wrote<unsynced.length ? '\n(ที่เหลือจะถูกเพิ่มอัตโนมัติเมื่อเจ้าของใบเปิดหน้า "ข้อสอบของฉัน")' : '');
+  if(failed.length) msg += '\nออกไม่สำเร็จ '+failed.length+' ใบ: '+failed.map(f=>(f.certNo||f.email)+' ('+f.error+')').join(', ')+'\nลองกดอีกครั้งในอีกสักครู่';
+  return msg;
+}
 async function traIssueCerts(){
-  showLoadingOverlay('กำลังออกใบ Cer...');
+  if(EXA.issuing) return; EXA.issuing = true;
+  showLoadingOverlay('กำลังอัปโหลดใบ Cer เข้าระบบ...');
   let made = 0, failed = [], unsynced = [];
   try{
     for(let guard = 0; guard < 10; guard++){
@@ -20167,12 +20186,10 @@ async function traIssueCerts(){
     let sy = { wrote:0, lastErr:'' };
     try{ sy = await exWithTimeout(exSyncCertList(unsynced, exOverlayText), 45000, 'การเพิ่มเข้าแท็บ Certificate'); }catch(e){ sy = { wrote:0, lastErr:e.message }; }
     const wrote = sy.wrote;
-    hideLoadingOverlay();
-    let msg = 'ออกใบ Cer ใหม่ '+made+' ใบ';
-    if(unsynced.length) msg += '\nเพิ่มเข้าแท็บ Certificate แล้ว '+wrote+'/'+unsynced.length+' ใบ' + (sy.lastErr ? '\nสาเหตุ: '+sy.lastErr : '')+(wrote<unsynced.length ? '\n(ที่เหลือจะถูกเพิ่มอัตโนมัติเมื่อเจ้าของใบเปิดหน้า "ข้อสอบของฉัน")' : '');
-    if(failed.length) msg += '\nออกไม่สำเร็จ '+failed.length+' ใบ: '+failed.map(f=>f.certNo+' ('+f.error+')').join(', ')+'\nลองกดอีกครั้งในอีกสักครู่';
-    alert(msg); await traReload(true);
-  }catch(e){ hideLoadingOverlay(); alert(e.message); }
+    if(!failed.length && wrote >= unsynced.length) exaMarkSynced();
+    hideLoadingOverlay(); EXA.issuing = false;
+    alert(exaCertMsg(made, unsynced, wrote, sy, failed)); await traReload(true);
+  }catch(e){ hideLoadingOverlay(); EXA.issuing = false; alert(e.message); }
 }
 
 /* ----- จบ Training / ไฟล์แนบ ----- */
@@ -20242,7 +20259,7 @@ function traCloseModel(g){
 // v10.54 — บล็อกรูปบรรยากาศ ใช้ได้ทั้งแท็บ "ข้อมูล" และ "จบ Training" → แนบไว้ล่วงหน้าได้ก่อนปิดงาน เพิ่ม/ลบได้จนกว่าจะกดจบ Training
 function traPhotoHtml(g, photos, closed){
   photos = photos || (g.files||[]).filter(f=>f.kind==='photo');
-  return `<div class="tr-sec"><b>📷 รูปบรรยากาศ</b> <small>(${photos.length} รูป · อย่างน้อย 1 รูปตอนจบ Training · ไม่จำกัดขนาด)</small>${closed?'':'<div class="ex-hint">แนบไว้ล่วงหน้าได้ — เพิ่ม/ลบได้จนกว่าจะกด "จบ Training"</div>'}<div class="tr-thumbs">${photos.map(f=>`<div class="tr-th"><a href="${trH(safeHttpUrl(f.driveUrl))}" target="_blank" rel="noopener"><img loading="lazy" src="${trH(exImg(f.driveUrl,'w300'))}" alt="${trH(f.fileName)}"></a>${closed?'':`<button class="tr-x" data-tr="rmfile" data-id="${trH(f.fileId)}" aria-label="ลบรูป">✕</button>`}</div>`).join('')}</div>
+  return `<div class="tr-sec"><b>📷 รูปบรรยากาศ</b> <small>(${photos.length} รูป${closed?'':(traStageGet().photos.length?' + รอบันทึก '+traStageGet().photos.length:'')} · อย่างน้อย 1 รูปตอนจบ Training · ไม่จำกัดขนาด)</small>${closed?'':'<div class="ex-hint">แนบไว้ล่วงหน้าได้ — รูปที่เลือกจะ<b>ยังไม่อัปโหลด</b> จนกว่าจะกด "💾 บันทึกทั้งหมด" หรือ "จบ Training" · เพิ่ม/ลบได้จนกว่าจะกด "จบ Training"</div>'}<div class="tr-thumbs">${photos.map(f=>`<div class="tr-th"><a href="${trH(safeHttpUrl(f.driveUrl))}" target="_blank" rel="noopener"><img loading="lazy" src="${trH(exImg(f.driveUrl,'w300'))}" alt="${trH(f.fileName)}"></a>${closed?'':`<button class="tr-x" data-tr="rmfile" data-id="${trH(f.fileId)}" aria-label="ลบรูป">✕</button>`}</div>`).join('')}${closed?'':traStageGet().photos.map((x,i)=>`<div class="tr-th" style="outline:2px dashed #f59e0b;outline-offset:-2px"><img src="${x.url}" alt=""><button class="tr-x" data-tr="rmstage" data-k="photo" data-i="${i}" aria-label="เอาออก">✕</button></div>`).join('')}</div>
     ${closed?'':`<div class="ex-act"><button class="btn btn-ghost tr-big" data-tr="photo" data-cam="1">📸 ถ่ายรูป</button><button class="btn btn-ghost tr-big" data-tr="photo">🖼 เลือกรูป (หลายรูปได้)</button></div>`}</div>`;
 }
 function traCloseHtml(g){
@@ -20267,6 +20284,7 @@ function traCloseHtml(g){
       if(x.pre) h2 += `<div class="tr-file"><a href="${trH(safeHttpUrl(x.pre.fileUrl))}" target="_blank" rel="noopener">📎 ${trH(x.pre.fileName||'ใบ Cer')}</a><small> · อัปโหลด ${trH(exFmtDT(x.pre.uploadedAt))} · ใช้ใบนี้ ไม่ต้องแนบซ้ำ</small></div>`;
       if(x.kind === 'mfr' && x.attended){
         h2 += mf.map(f=>`<div class="tr-file"><a href="${trH(safeHttpUrl(f.driveUrl))}" target="_blank" rel="noopener">📎 ${trH(f.fileName)}</a>${f.certDocId?trChip('ส่งเข้า Certificate แล้ว','ok'):(closed?trChip('ยังไม่เข้า Certificate','warn'):'')}${closed?'':`<button class="tr-x" data-tr="rmfile" data-id="${trH(f.fileId)}" aria-label="ลบไฟล์">✕</button>`}</div>`).join('');
+        if(!closed) h2 += (traStageGet().mfr[r.regId]||[]).map((sx,si)=>`<div class="tr-file">📎 ${trH(sx.file.name)} ${trChip('รอบันทึก','warn')}<button class="tr-x" data-tr="rmstage" data-k="mfr" data-id="${trH(r.regId)}" data-i="${si}" aria-label="เอาออก">✕</button></div>`).join('');
         if(!closed) h2 += `<button class="btn btn-ghost tr-sq2" data-tr="attach" data-id="${trH(r.regId)}">📎 ${mf.length?'แนบเพิ่ม':x.pre?'แนบใบใหม่แทน':'แนบไฟล์ใบ Cer'}</button>`;
       }
       if(!x.ok && !closed) h2 += `<label class="tr-lb">เหตุผลที่ไม่มี${x.kind==='absent'?'การเข้าเทรน':x.kind==='exam'?' Cer จากการสอบ':'ใบ Cer ผู้ผลิต'}</label><textarea class="tr-in" rows="2" data-tr="reason" data-id="${trH(r.regId)}" placeholder="เช่น ลาป่วย / ผู้ผลิตยังไม่ส่งใบมา / ไม่ผ่านสอบ ส่งต่อรอบหน้า">${trH(traReasonOf(r))}</textarea>`;
@@ -20276,7 +20294,7 @@ function traCloseHtml(g){
   }
   if(!closed){
     h += `<div class="tr-sec"><label class="tr-lb">บันทึกสรุปการเทรน (ไม่บังคับ)</label><textarea class="tr-in" rows="2" id="tra-closenote" placeholder="สรุปสั้นๆ"></textarea></div>
-      <div class="tr-bar"><button class="btn btn-primary tr-big" data-tr="closeses">✅ จบ Training${m.photos.length===0||m.remain?' (ยังไม่ครบ)':''}</button></div>`;
+      <div class="tr-bar">${traStageCount()?`<button class="btn btn-primary tr-big" data-tr="stagesave"${TRA.saving?' disabled':''}>💾 บันทึกทั้งหมด (${traStageCount()} ไฟล์)</button>`:''}<button class="btn btn-primary tr-big" data-tr="closeses">✅ จบ Training${m.photos.length===0||m.remain?' (ยังไม่ครบ)':''}</button></div>`;
   } else {
     const unsynced = (g.files||[]).filter(f=>f.kind==='mfrCert' && !f.certDocId && (g.regs.find(r=>r.regId===f.regId)||{}).email);
     if(unsynced.length) h += `<div class="ex-note ex-bad">ใบ Cer ผู้ผลิต ${unsynced.length} ไฟล์ ยังไม่ถูกส่งเข้าแท็บ Certificate ของ Engineer <div class="ex-act"><button class="btn btn-primary" data-tr="mfrsync">🔁 ส่งเข้า Certificate ใหม่</button></div></div>`;
@@ -20284,61 +20302,102 @@ function traCloseHtml(g){
   }
   return h;
 }
-async function traUploadPhotos(files){
-  const s = TRA.g.session; files = Array.from(files||[]); if(!files.length) return;
-  if(!(await exEnsureDrive())) return;
-  let ok = 0;
-  try{
-    const folder = await trSessionFolder(s);
-    // v11.13 — พร้อมกันครั้งละ 3 รูป (ย่อรูป JPEG ใหญ่ก่อนส่ง) · พลาดแล้วหยุดเริ่มรูปใหม่ แจ้งจำนวนที่สำเร็จ
-    showLoadingOverlay(`กำลังอัปโหลดรูป 0/${files.length}...`);
-    const _stamp = Date.now();
-    await f1Pool(files, async (f0, i)=>{
-      const f = await f1ShrinkImage(f0);
-      const url = await driveUploadLargeFile(f, 'photo_'+_stamp+'_'+i+'_'+String(f0.name||'photo.jpg').replace(/[^A-Za-z0-9._-]+/g,'_'), folder);
-      try{ await examApiRetry('trAddFile', { sessionId:s.sessionId, kind:'photo', fileName:f0.name||'photo.jpg', driveFileId:driveFileIdFromUrl(url), driveUrl:url, mimeType:f.type||'', size:f.size||0 }); }catch(e0){ try{ await driveDeleteFile(driveFileIdFromUrl(url)); }catch(_){} throw e0; }
-      ok++; exOverlayText(`กำลังอัปโหลดรูป ${ok}/${files.length}...`);
-    }, 3);
-    hideLoadingOverlay(); showToast('✓ อัปโหลด '+ok+' รูปแล้ว');
-  }catch(e){ hideLoadingOverlay(); alert('อัปโหลดไม่สำเร็จ'+(ok?' (สำเร็จแล้ว '+ok+' รูป)':'')+': '+e.message); }
-  await traReload(true);
+// v12.80 — แนบ = เก็บไว้ในเครื่องก่อน (ยังไม่อัปโหลด) · อัปโหลดทั้งหมดพร้อมกันตอนกด "บันทึกทั้งหมด" หรือ "จบ Training" · เชื่อม Google ก่อนเริ่ม แล้วขึ้นหน้าจอโหลดทันที · กันกดซ้ำ
+function traStageClear(){ try{ if(TRA.stage){ TRA.stage.photos.forEach(x=>{ if(x.url) URL.revokeObjectURL(x.url); }); } }catch(_){} TRA.stage = null; }
+function traStageGet(){ const sid = (TRA.g && TRA.g.session) ? TRA.g.session.sessionId : ''; if(!TRA.stage || TRA.stage.sid !== sid){ traStageClear(); TRA.stage = { sid, photos:[], mfr:{} }; } return TRA.stage; }
+function traStageCount(){ const st = TRA.stage; if(!st || !TRA.g || !TRA.g.session || st.sid !== TRA.g.session.sessionId) return 0; return st.photos.length + Object.keys(st.mfr).reduce((n,k)=>n+st.mfr[k].length,0); }
+function traStageRender(){ const y = window.scrollY; traRenderDetail(); window.scrollTo(0, y); }
+function traStagePhotos(files){
+  files = Array.from(files||[]); if(!files.length) return;
+  const st = traStageGet(); files.forEach(f=>st.photos.push({ file:f, url:URL.createObjectURL(f) }));
+  traStageRender(); showToast('เก็บรูปไว้แล้ว '+files.length+' รูป — ยังไม่อัปโหลด กด "บันทึกทั้งหมด" เมื่อพร้อม');
 }
-async function traUploadMfr(regId, file){
+async function traStageMfr(regId, file){
   const s = TRA.g.session, r = TRA.g.regs.find(x=>x.regId===regId); if(!file || !r) return;
   if(file.size > 30*1024*1024){ alert('ไฟล์ใหญ่เกิน 30 MB กรุณาลดขนาดก่อน'); return; }
-  if(!(await exEnsureDrive())) return;
-  // v10.97 — รุ่นที่ใบ Cer นี้ให้: งานมีหลายรุ่น → ให้เลือก (ติ๊กได้หลายรุ่น) · รุ่นเดียว/ไม่ตรงรายชื่อ → อัตโนมัติ
+  // v10.97 — รุ่นที่ใบ Cer นี้ให้: งานมีหลายรุ่น → ให้เลือก (ติ๊กได้หลายรุ่น) · รุ่นเดียว/ไม่ตรงรายชื่อ → อัตโนมัติ (เลือกตอนแนบ ไม่ต้องรอตอนบันทึก)
   let models = [trPickModel(s)];
   if(r.email){ const cands = trModelCandidates(s); if(cands.length > 1){ const sel = await trPickMfrModels(cands, r.name); if(!sel) return; models = sel; } else if(cands.length === 1) models = cands; }
-  showLoadingOverlay('กำลังอัปโหลดใบ Cer...');
+  const st = traStageGet(); (st.mfr[regId] = st.mfr[regId] || []).push({ file, models });
+  traStageRender(); showToast('เก็บไฟล์ไว้แล้ว — ยังไม่อัปโหลด กด "บันทึกทั้งหมด" เมื่อพร้อม');
+}
+function traStageRemove(kind, regId, i){
+  const st = traStageGet();
+  if(kind === 'photo'){ const x = st.photos.splice(i,1)[0]; if(x && x.url) URL.revokeObjectURL(x.url); }
+  else if(st.mfr[regId]){ st.mfr[regId].splice(i,1); if(!st.mfr[regId].length) delete st.mfr[regId]; }
+  traStageRender();
+}
+// อัปโหลดทุกไฟล์ที่เก็บไว้ · คืน true = ครบ/ไม่มีอะไรค้าง · opts.noReload = ไม่วาดหน้าใหม่ (ใช้ตอนจบ Training)
+async function traFlushStage(opts){
+  opts = opts || {};
+  if(TRA.saving) return false;
+  const total = traStageCount(); if(!total) return true;
+  const st = TRA.stage, s = TRA.g.session;
+  TRA.saving = true;
+  let shown = false, done = 0, ok = false, mfrCounted = 0;
   try{
-    // v10.95 — ใบ Cer ผู้ผลิตลงโฟลเดอร์ของช่างทันที: Certificate/[ชื่อช่าง]/ผู้ผลิต/[ประเภท]/[รุ่นแรกที่เลือก] (ไม่ต้องรอย้ายตอนจบ Training) · ไม่มีบัญชีในแอป = เก็บในโฟลเดอร์งานเทรนก่อน
-    let folder;
-    if(r.email){ try{ folder = await ensureCertificateFolderPath('manufacturer', r.name, s.category, models[0]); }catch(e){ console.warn('สร้างโฟลเดอร์ Cer ของช่างไม่สำเร็จ ใช้โฟลเดอร์งานเทรนแทน', e); } }
-    if(!folder) folder = await trSessionFolder(s, 'ใบ Cer ผู้ผลิต');
-    const nm = r.email ? await certFileNameFor(r.email, models.join('+'), file.name, r.name) : (sanitizeFolderName(r.name)+'_'+String(file.name||'cert.pdf').replace(/[^A-Za-z0-9ก-๙._-]+/g,'_')); // v11.10 — ชื่อไฟล์ = รุ่น_ชื่อจริงEN_ชื่อเล่นEN
-    const url = await driveUploadLargeFile(file, nm, folder);
-    let added; try{ added = await examApiRetry('trAddFile', { sessionId:s.sessionId, kind:'mfrCert', regId, fileName:nm, driveFileId:driveFileIdFromUrl(url), driveUrl:url, mimeType:file.type||'', size:file.size||0 }); }catch(e0){ try{ await driveDeleteFile(driveFileIdFromUrl(url)); }catch(_){} throw e0; }
-    let counted = 0;
-    if(r.email && added && added.fileId){ // v10.96 — อัปเดตจำนวนใบ Cer ของช่างทันที (ไม่ต้องรอจบ Training) · v10.97 — ทุกรุ่นที่เลือก ใช้ไฟล์เดียวกัน
-      exOverlayText('กำลังอัปเดตจำนวนใบ Cer ของช่าง...');
-      const rec = { fileId:added.fileId, driveFileId:driveFileIdFromUrl(url), driveUrl:url, fileName:nm, name:r.name, email:String(r.email).toLowerCase() };
-      const ids = [];
-      for(let i = 0; i < models.length; i++){
-        try{ ids.push(await trCreateMfrCert(s, models[i], rec, { noMove:true, noMark:true })); counted++; }
-        catch(e){ console.warn('สร้างรายการ Cer รุ่น '+models[i]+' ไม่สำเร็จ', e); }
-      }
-      if(ids.length){
-        try{ await examApi('trMarkFile', { fileId:added.fileId, certDocId:ids.join(',') }); }
-        catch(e){ // ผูกไม่สำเร็จ → ลบรายการที่เพิ่งสร้าง กันซ้ำ/กำพร้า (จะสร้างใหม่ตอนจบ Training)
-          try{ await initFirebase(); const sdk = window._firebaseSdk; for(const id of ids) await sdk.deleteDoc(sdk.doc(db,'certificates', id)); }catch(_){}
-          counted = 0; console.warn('ผูกรายการ Cer กับไฟล์ไม่สำเร็จ', e);
-        }
+    if(!(await exEnsureDrive())) return false; // เชื่อม Google Drive ให้เสร็จก่อนเริ่ม — ยังไม่ขึ้นหน้าจอโหลดจนกว่าจะเชื่อมแล้ว
+    showLoadingOverlay(`กำลังอัปโหลด 0/${total}...`); shown = true;
+    const bump = ()=>{ done++; exOverlayText(`กำลังอัปโหลด ${done}/${total}...`); };
+    if(st.photos.length){
+      const folder = await trSessionFolder(s);
+      const _stamp = Date.now(), items = st.photos.slice();
+      // v11.13 — พร้อมกันครั้งละ 3 รูป (ย่อรูป JPEG ใหญ่ก่อนส่ง) · พลาดแล้วหยุด ไฟล์ที่ยังไม่สำเร็จยังค้างอยู่ให้กดบันทึกใหม่
+      await f1Pool(items, async (it, i)=>{
+        const f0 = it.file, f = await f1ShrinkImage(f0);
+        const url = await driveUploadLargeFile(f, 'photo_'+_stamp+'_'+i+'_'+String(f0.name||'photo.jpg').replace(/[^A-Za-z0-9._-]+/g,'_'), folder);
+        try{ await examApiRetry('trAddFile', { sessionId:s.sessionId, kind:'photo', fileName:f0.name||'photo.jpg', driveFileId:driveFileIdFromUrl(url), driveUrl:url, mimeType:f.type||'', size:f.size||0 }); }catch(e0){ try{ await driveDeleteFile(driveFileIdFromUrl(url)); }catch(_){} throw e0; }
+        it.done = true; bump();
+      }, 3);
+    }
+    for(const regId of Object.keys(st.mfr)){
+      for(const it of st.mfr[regId].slice()){
+        mfrCounted += await traDoMfr(s, regId, it.file, it.models);
+        it.done = true; bump();
       }
     }
-    hideLoadingOverlay(); showToast(counted ? '✓ แนบไฟล์แล้ว · อัปเดตจำนวนใบ Cer ของ '+(r.name||'ช่าง')+' แล้ว ('+models.slice(0,counted).join(', ')+')' : '✓ แนบไฟล์แล้ว'+(r.email?' (จำนวนใบ Cer จะอัปเดตตอนจบ Training)':''));
-  }catch(e){ hideLoadingOverlay(); alert('อัปโหลดไม่สำเร็จ: '+e.message); }
-  await traReload(true);
+    ok = true;
+  }catch(e){ if(shown){ hideLoadingOverlay(); shown = false; } alert('อัปโหลดไม่สำเร็จ'+(done?' (สำเร็จแล้ว '+done+' ไฟล์)':'')+': '+e.message+'\n\nไฟล์ที่ยังไม่สำเร็จยังเก็บไว้ในหน้านี้ กด "บันทึกทั้งหมด" ใหม่ได้'); }
+  finally{
+    // เอาออกจากรายการที่เก็บไว้เฉพาะตัวที่อัปโหลดสำเร็จแล้ว
+    try{
+      st.photos = st.photos.filter(x=>{ if(x.done){ if(x.url) URL.revokeObjectURL(x.url); return false; } return true; });
+      Object.keys(st.mfr).forEach(k=>{ st.mfr[k] = st.mfr[k].filter(x=>!x.done); if(!st.mfr[k].length) delete st.mfr[k]; });
+    }catch(_){}
+    TRA.saving = false;
+    if(shown) hideLoadingOverlay();
+  }
+  if(ok) showToast('✓ อัปโหลด '+done+' ไฟล์แล้ว'+(mfrCounted?' · อัปเดตจำนวนใบ Cer ของช่างแล้ว':''));
+  if(!opts.noReload || !ok) await traReload(true);
+  return ok;
+}
+// อัปโหลดใบ Cer ผู้ผลิต 1 ไฟล์ (เรียกจาก traFlushStage ภายใต้หน้าจอโหลดอยู่แล้ว) · คืนจำนวนรุ่นที่นับเข้า Certificate ของช่าง
+async function traDoMfr(s, regId, file, models){
+  const r = TRA.g.regs.find(x=>x.regId===regId); if(!r) return 0;
+  // v10.95 — ใบ Cer ผู้ผลิตลงโฟลเดอร์ของช่างทันที: Certificate/[ชื่อช่าง]/ผู้ผลิต/[ประเภท]/[รุ่นแรกที่เลือก] (ไม่ต้องรอย้ายตอนจบ Training) · ไม่มีบัญชีในแอป = เก็บในโฟลเดอร์งานเทรนก่อน
+  let folder;
+  if(r.email){ try{ folder = await ensureCertificateFolderPath('manufacturer', r.name, s.category, models[0]); }catch(e){ console.warn('สร้างโฟลเดอร์ Cer ของช่างไม่สำเร็จ ใช้โฟลเดอร์งานเทรนแทน', e); } }
+  if(!folder) folder = await trSessionFolder(s, 'ใบ Cer ผู้ผลิต');
+  const nm = r.email ? await certFileNameFor(r.email, models.join('+'), file.name, r.name) : (sanitizeFolderName(r.name)+'_'+String(file.name||'cert.pdf').replace(/[^A-Za-z0-9ก-๙._-]+/g,'_')); // v11.10 — ชื่อไฟล์ = รุ่น_ชื่อจริงEN_ชื่อเล่นEN
+  const url = await driveUploadLargeFile(file, nm, folder);
+  let added; try{ added = await examApiRetry('trAddFile', { sessionId:s.sessionId, kind:'mfrCert', regId, fileName:nm, driveFileId:driveFileIdFromUrl(url), driveUrl:url, mimeType:file.type||'', size:file.size||0 }); }catch(e0){ try{ await driveDeleteFile(driveFileIdFromUrl(url)); }catch(_){} throw e0; }
+  let counted = 0;
+  if(r.email && added && added.fileId){ // v10.96 — อัปเดตจำนวนใบ Cer ของช่างทันที (ไม่ต้องรอจบ Training) · v10.97 — ทุกรุ่นที่เลือก ใช้ไฟล์เดียวกัน
+    const rec = { fileId:added.fileId, driveFileId:driveFileIdFromUrl(url), driveUrl:url, fileName:nm, name:r.name, email:String(r.email).toLowerCase() };
+    const ids = [];
+    for(let i = 0; i < models.length; i++){
+      try{ ids.push(await trCreateMfrCert(s, models[i], rec, { noMove:true, noMark:true })); counted++; }
+      catch(e){ console.warn('สร้างรายการ Cer รุ่น '+models[i]+' ไม่สำเร็จ', e); }
+    }
+    if(ids.length){
+      try{ await examApi('trMarkFile', { fileId:added.fileId, certDocId:ids.join(',') }); }
+      catch(e){ // ผูกไม่สำเร็จ → ลบรายการที่เพิ่งสร้าง กันซ้ำ/กำพร้า (จะสร้างใหม่ตอนจบ Training)
+        try{ await initFirebase(); const sdk = window._firebaseSdk; for(const id of ids) await sdk.deleteDoc(sdk.doc(db,'certificates', id)); }catch(_){}
+        counted = 0; console.warn('ผูกรายการ Cer กับไฟล์ไม่สำเร็จ', e);
+      }
+    }
+  }
+  return counted;
 }
 async function trSessionFolder(s, sub){
   const root = await driveFindOrCreateFolder('Training', DRIVE_ROOT_FOLDER_ID);
@@ -20405,6 +20464,8 @@ async function trFinishMfr(s, files){
   return { ok, fail };
 }
 async function traCloseSession(){
+  if(TRA.saving) return;
+  { const n = traStageCount(); if(n){ if(!confirm('มี '+n+' ไฟล์ที่ยังไม่ได้อัปโหลด\nอัปโหลดให้ก่อน แล้วไปต่อขั้นจบ Training ใช่ไหม?')) return; if(!(await traFlushStage({ noReload:true }))) return; } }
   const g = TRA.g, s = g.session;
   const reasons = {}; (g.regs||[]).forEach(r=>{ if(TRA.reasons[r.regId] !== undefined) reasons[r.regId] = TRA.reasons[r.regId]; });
   // v12.50 — คนที่ใช้ใบเดิมใน Certificate: ส่งเป็นเหตุผลอัตโนมัติ ให้ระบบฝั่งเซิร์ฟเวอร์นับว่าครบ
@@ -20901,6 +20962,8 @@ function trOnEvent(e){
       }).catch(er=>{ hideLoadingOverlay(); alert(er.message); }); } return;
     case 'closeses': traCloseSession(); return;
     case 'mfrsync': traMfrSync(); return;
+    case 'stagesave': traFlushStage(); return;
+    case 'rmstage': traStageRemove(t.getAttribute('data-k'), id, Number(t.getAttribute('data-i'))); return;
     /* ----- ฟอร์ม ----- */
     case 'f_mode': TRA.form.f.dateMode = v; if(v === 'month'){ TRA.form.f.status = 'plan'; if(!TRA.form.f.month && TRA.form.f.startDate) TRA.form.f.month = TRA.form.f.startDate.slice(0,7); } traRenderForm(); return;
     case 'f_cert': TRA.form.f.certType = v; if(v !== 'internal') TRA.form.f.examSetId = ''; traRenderForm(); return;
@@ -20944,9 +21007,10 @@ function trOnEvent(e){
     f.addEventListener('change', ()=>{ if(f.files && f.files.length) cb(f.files); });
     document.body.appendChild(f);
   };
-  mk('tr-file-photo', { accept:'image/*', multiple:'multiple' }, fs=>traUploadPhotos(fs));
-  mk('tr-file-cam', { accept:'image/*', capture:'environment' }, fs=>traUploadPhotos(fs));
-  mk('tr-file-mfr', { accept:'image/*,application/pdf,.pdf,.doc,.docx' }, fs=>traUploadMfr(TRA.attachFor, fs[0]));
+  mk('tr-file-photo', { accept:'image/*', multiple:'multiple' }, fs=>traStagePhotos(fs));
+  mk('tr-file-cam', { accept:'image/*', capture:'environment' }, fs=>traStagePhotos(fs));
+  mk('tr-file-mfr', { accept:'image/*,application/pdf,.pdf,.doc,.docx' }, fs=>traStageMfr(TRA.attachFor, fs[0]));
+  window.addEventListener('beforeunload', e=>{ try{ if(traStageCount()){ e.preventDefault(); e.returnValue = ''; } }catch(_){} });
   document.addEventListener('visibilitychange', ()=>{ if(document.hidden) return; if(currentMode === 'trainadmin' && TRA.view === 'detail' && TRA.dtab === 'checkin') traStartClock(); });
 })();
 
