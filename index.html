@@ -3,8 +3,8 @@
   ===================================================================
   F1 Service — Firmer Service Center Web App
   ===================================================================
-  เวอร์ชันปัจจุบัน : 12.80
-  อัปเดตล่าสุด   : 19 ธันวาคม 2569 14:40 น. เวลาไทย
+  เวอร์ชันปัจจุบัน : 12.81
+  อัปเดตล่าสุด   : 25 ธันวาคม 2569 10:21 น. เวลาไทย
   ===================================================================
   DELIVERY RULES (Claude — ต้องทำทุกครั้งก่อนส่งไฟล์ และ grep ตรวจยืนยันก่อนส่งเสมอ)
   1. ชื่อไฟล์ต้องเป็น "index.html" เท่านั้น ห้ามใช้ index_work หรือชื่ออื่น
@@ -28,6 +28,7 @@
   13. ไฟล์ที่ผู้ใช้อัปโหลดทุกชนิดต้องเป็นของ engfirmer (เจ้าของสคริปต์) ไม่กินโควตา Google ของคนอัปโหลด: ห้ามเขียนโค้ดอัปโหลดตรงด้วยโทเคนผู้ใช้ — ให้เรียก driveUploadFile/LargeFile/Image/CopyFileTo/driveFindOrCreateFolder (ผ่าน Apps Script: drvInit/drvDone/drvB64/drvPath/drvCopy) · ปลายทางต้องอยู่ใต้ ROOT_FOLDER_ID เสมอ
   14. ข้อมูลทุกอย่างของระบบ (รูป เอกสาร วิดีโอ ใบ Cer รายงาน สำรอง ฯลฯ) เก็บเฉพาะใน Google Drive ของ engfirmer@gmail.com ภายใต้โฟลเดอร์ F1 Service เท่านั้น — ห้ามสร้าง/เขียนลง Drive ของผู้ใช้คนอื่น หรือที่หน้าแรก (My Drive) · ห้ามสร้างโฟลเดอร์ถ้าไม่มีโฟลเดอร์แม่ (ต้อง error แทน) · ไม่มีทางสำรองที่อัปโหลดด้วยโทเคนผู้ใช้ (drvFallbackOk คืน false เสมอ) · ชีตกลางสร้างใหม่ได้เฉพาะ engfirmer (driveOwnerOnlyCreate) · ลบไฟล์ที่ engfirmer เป็นเจ้าของ ให้ผ่าน Apps Script (drvTrash)
   15. ลำดับชั้นหน้าจอ (z-index) ตายตัว: หน้าเต็มจอ ≤ 300 < bg-jobs 350 < modal-overlay 400 < lightbox 450 < gsi 460 < inapp 480 < loading 500 < toast 600 — หน้าเต็มจอใหม่ห้ามเกิน 300 · ป๊อปอัปใหม่ต้องใช้ class modal-overlay (ห้ามตั้ง z-index เอง) · ต้องผ่านเทสต์ test/t75.js ก่อนส่งทุกครั้ง
+      (v12.81) ยกเว้น: loading 2147482000 และ toast 2147482500 อยู่บนสุดเสมอ (ต่ำกว่าเฉพาะหน้าต่างเชื่อม Google Drive 2147483000+) · ทุกจุดที่บันทึก/ลบ/อัปโหลด ต้องมีหน้าจอโหลดตั้งแต่กดจนงานจบ
   16. ห้ามตั้งค่าเริ่มต้นเป็นตัวเลือกใดตัวเลือกหนึ่งในตัวเลือกหลายอัน (dropdown/radio/picker) — ต้องมี "— เลือก… —" ให้กดเลือกเสมอ ทุกหัวข้อ (ตัวกรอง "ทั้งหมด" ยกเว้น) · ใบ Cer ห้ามย่อรูป · เคลมอะไหล่จำกัด 5MB เท่านั้น
   ─── VERIFY CHECKLIST (Claude ต้อง grep ยืนยัน 3 จุดนี้ก่อน SendUserFile ทุกครั้ง) ───
   grep: APP_VERSION = "X.XX"   → ต้องตรงกับเวอร์ชันใหม่
@@ -94,7 +95,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>F1 Service — v12.80</title>
+<title>F1 Service — v12.81</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -106,9 +107,9 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-  import { getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, increment, writeBatch, runTransaction, query, where, limit, orderBy, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+  import { getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, increment, writeBatch, runTransaction, query, where, limit, orderBy, getCountFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
-  window._firebaseSdk = { initializeApp, getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, increment, writeBatch, runTransaction, query, where, limit, orderBy, getCountFromServer, onSnapshot };
+  window._firebaseSdk = { initializeApp, getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, getFirestore, collection, collectionGroup, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, increment, writeBatch, runTransaction, query, where, limit, orderBy, getCountFromServer, onSnapshot };
   window.dispatchEvent(new Event('firebase-sdk-ready'));
 </script>
 <style>
@@ -337,7 +338,7 @@
   .empty p{font-size:12.5px;line-height:1.6;max-width:340px;margin:0 auto;}
 
   .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center;padding:16px;}
-  .global-loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9600;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+  .global-loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147482000;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
   .global-loading-overlay.show{display:flex;}
   .global-loading-spinner{width:44px;height:44px;border:4px solid rgba(184,114,28,.25);border-top-color:var(--amber);border-radius:50%;animation:gls-spin .8s linear infinite;}
   @keyframes gls-spin{to{transform:rotate(360deg);}}
@@ -972,8 +973,8 @@ html.f1-fs-lock,html.f1-fs-lock body{overflow:hidden;overscroll-behavior:contain
 .lightbox-close,.lightbox-nav,.lightbox-counter{z-index:451 !important;}
 .gsi-overlay{z-index:460 !important;}
 .inapp-warning-panel{z-index:480 !important;}
-.global-loading-overlay{z-index:9600 !important;} /* v12.80 — ขึ้นทับหน้าต่าง tr-sheet (9000) และตัวเลือกเวลา/วันที่ (9500) */
-.toast{z-index:600 !important;}
+.global-loading-overlay{z-index:2147482000 !important;} /* v12.81 — บนสุดเสมอ (ต่ำกว่าเฉพาะหน้าต่างเชื่อม Google Drive) */
+.toast{z-index:2147482500 !important;max-width:min(92vw,560px);}
 
 /* v10.93 — ปุ่ม "ย่อ" ทุกหน้า: หน้าตาเป็นปุ่มกดได้ชัดเจน + แถบปุ่มค้างบนสุดตอนเลื่อน · หัวตารางแนบใบ Cer ล็อกค้าง (ประเภท/รุ่น · ภายใน · ผู้ผลิต) */
 .btn-min{background:rgba(217,119,6,.14) !important;color:var(--amber,#d97706) !important;border:1.5px solid var(--amber,#d97706) !important;font-weight:700 !important;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.28);cursor:pointer;min-height:34px;padding:6px 14px !important;transition:filter .12s,transform .06s;}
@@ -2818,8 +2819,8 @@ let db, auth, googleProvider, _fbReady = false;
    ║ หรือ Gmail ส่วนตัวของผู้ใช้เด็ดขาด — ห้ามมี fallback ที่ใช้ token ผู้ใช้สร้างไฟล์/โฟลเดอร์  ║
    ║ ใช้วิธีใดก็ได้ ยกเว้นลงบัญชีส่วนตัว · ฟังก์ชัน drvNoUserToken() คือรั้วกันกฎนี้          ║
    ╚══════════════════════════════════════════════════════════════════════════════════╝ */
-const APP_VERSION = "12.80";
-const APP_UPDATED_AT = "19 ธันวาคม 2569 14:40 น. เวลาไทย";
+const APP_VERSION = "12.81";
+const APP_UPDATED_AT = "25 ธันวาคม 2569 10:21 น. เวลาไทย";
 document.title = `F1 Service — v${APP_VERSION}`;
 (function applyVersionLabels(){
   const brandEl = document.getElementById('app-version-label');
@@ -2853,17 +2854,24 @@ function waitForFirebaseSdk(){
 /* ===================== หน้าจอโหลดกลางจอ (กันกดซ้ำ) — ใช้ตัวนับ กันปิดก่อนเวลาถ้ามีงานซ้อนกันหลายงาน ===================== */
 let _loadingCount = 0;
 var _loadWatch = null;
+// v12.81 — งานที่ยังคืบหน้า (ข้อความ/เปอร์เซ็นต์เปลี่ยน) ไม่ถือว่าค้าง: เริ่มนับ 40 วินาทีใหม่
+function loadWatchKick(){ if(!_loadWatch) return; clearTimeout(_loadWatch); _loadWatch = null; const eb = $('loading-escape-btn'); if(eb) eb.remove(); loadWatchArm(); }
+// v12.81 — ครอบงานบันทึกด้วยหน้าจอโหลด ปิดให้เองเสมอแม้งานพลาด
+async function withLoading(text, fn){ showLoadingOverlay(text); try{ return await fn(); } finally { hideLoadingOverlay(); } }
 function showLoadingOverlay(text){
   _loadingCount++;
-  if(!_loadWatch){ _loadWatch = setTimeout(()=>{ // v10.99 — โหลดค้างเกิน 40 วินาที → โผล่ปุ่ม "ปิดหน้าจอนี้" กันจอมืดค้างจนต้องรีเฟรช (งานเบื้องหลังอาจยังทำต่อ)
-    try{ const ov = $('global-loading-overlay'); if(ov && ov.classList.contains('show') && !$('loading-escape-btn')){ const b = document.createElement('button'); b.id = 'loading-escape-btn'; b.className = 'btn btn-ghost btn-sm'; b.style.cssText = 'background:#fff;margin-top:6px;'; b.textContent = 'ปิดหน้าจอนี้ (ถ้าค้างนานผิดปกติ)'; b.onclick = ()=>{ _loadingCount = 0; ov.classList.remove('show'); b.remove(); showToast('ปิดหน้าจอโหลดแล้ว — ตรวจว่ารายการถูกบันทึกหรือยังก่อนทำซ้ำ'); }; ov.appendChild(b); } }catch(e){}
-  }, 40000); }
+  if(!_loadWatch) loadWatchArm();
   $('global-loading-text').textContent = text || 'กำลังบันทึก...';
   $('global-loading-overlay').classList.add('show');
 }
+function loadWatchArm(){
+  { _loadWatch = setTimeout(()=>{ // v10.99 — โหลดค้างเกิน 40 วินาที → โผล่ปุ่ม "ปิดหน้าจอนี้" กันจอมืดค้างจนต้องรีเฟรช (งานเบื้องหลังอาจยังทำต่อ)
+    try{ const ov = $('global-loading-overlay'); if(ov && ov.classList.contains('show') && !$('loading-escape-btn')){ const b = document.createElement('button'); b.id = 'loading-escape-btn'; b.className = 'btn btn-ghost btn-sm'; b.style.cssText = 'background:#fff;margin-top:6px;'; b.textContent = 'ปิดหน้าจอนี้ (ถ้าค้างนานผิดปกติ)'; b.onclick = ()=>{ _loadingCount = 0; ov.classList.remove('show'); b.remove(); showToast('ปิดหน้าจอโหลดแล้ว — ตรวจว่ารายการถูกบันทึกหรือยังก่อนทำซ้ำ'); }; ov.appendChild(b); } }catch(e){}
+  }, 40000); }
+}
 // อัปเดตแค่ข้อความบน Overlay โดยไม่แตะตัวนับ _loadingCount — ใช้กับ callback ที่ถูกเรียกซ้ำหลายครั้งระหว่างทำงาน (เช่น progress % ตอนอัปโหลดไฟล์)
 // ถ้าใช้ showLoadingOverlay() แทนตรงนี้ ตัวนับจะเพิ่มขึ้นทุกครั้งที่ progress ขยับ แต่ตอนจบมี hideLoadingOverlay() แค่ครั้งเดียว ทำให้ Overlay ค้างไม่หายอีกเลย
-function updateLoadingOverlayText(text){ $('global-loading-text').textContent = text; }
+function updateLoadingOverlayText(text){ const el = $('global-loading-text'); if(el.textContent !== text){ el.textContent = text; loadWatchKick(); } }
 function hideLoadingOverlay(){
   _loadingCount = Math.max(0, _loadingCount-1);
   if(_loadingCount===0){ $('global-loading-overlay').classList.remove('show'); if(_loadWatch){ clearTimeout(_loadWatch); _loadWatch = null; } const eb = $('loading-escape-btn'); if(eb) eb.remove(); }
@@ -3188,13 +3196,15 @@ function f1WrapWriteBump(sdk){
         return pr;
       };
     });
+    const ort = sdk.runTransaction; // v12.81 — CEO ดูอย่างเดียว ครอบ transaction ด้วย
+    if(typeof ort === 'function') sdk.runTransaction = function(){ if(f1CeoRO()) return f1CeoDeny(); return ort.apply(this, arguments); };
     const ob = sdk.writeBatch;
     if(typeof ob === 'function'){
       sdk.writeBatch = function(){
         const b = ob.apply(this, arguments), cols = {};
         ['set','update','delete'].forEach(m=>{ const om = b[m]; if(typeof om!=='function') return; b[m] = function(ref){ const c = top(ref); if(F1V.watch[c] || c === 'documents') (cols[c] || (cols[c] = new Set())).add(idOf(ref)); return om.apply(this, arguments); }; });
         const oc = b.commit;
-        b.commit = function(){ if(f1CeoRO()) return f1CeoDeny(); const pr = oc.apply(this, arguments); try{ pr.then(()=>Object.keys(cols).forEach(c=>{ const ids = Array.from(cols[c]).filter(Boolean); if(c === 'documents') f1DocNote(ids); else f1VerNote(c, ids); }), ()=>{}); }catch(_){} return pr; };
+        b.commit = function(){ if(f1CeoRO()) return f1CeoDeny(); const pr = exWithTimeout(oc.apply(this, arguments), 40000, 'การบันทึกข้อมูล'); try{ pr.then(()=>Object.keys(cols).forEach(c=>{ const ids = Array.from(cols[c]).filter(Boolean); if(c === 'documents') f1DocNote(ids); else f1VerNote(c, ids); }), ()=>{}); }catch(_){} return pr; };
         return b;
       };
     }
@@ -3827,7 +3837,11 @@ function timeDisplay(t){
 }
 // เรียงตามตัวอักษร + ตัวเลขในตัว (เช่น "รุ่น 2" มาก่อน "รุ่น 10") ใช้กับตัวกรอง/dropdown ประเภทและรุ่นเครื่องทุกจุด
 function naturalSort(a, b){ return String(a).localeCompare(String(b), undefined, {numeric:true, sensitivity:'base'}); }
-function showToast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+let _toastT = 0;
+function showToast(msg){ // v12.81 — ข้อความใหม่ไม่ถูกตัวจับเวลาของข้อความก่อนปิดทิ้ง · ข้อความยาว/คำเตือนอยู่นานขึ้น
+  const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(_toastT);
+  const s=String(msg||''); _toastT = setTimeout(()=>t.classList.remove('show'), Math.min(8000, Math.max(/^[⚠⛔🔒]/u.test(s)?4000:2200, s.length*55)));
+}
 
 // ===== Validation UX ทั่วทั้งแอป: ไฮไลต์กรอบแดงช่องที่จำเป็นแต่ยังว่าง + เลื่อน/โฟกัสไปช่องแรกที่ขาด + ล้างกรอบแดงอัตโนมัติทันทีที่กรอกถูกต้อง =====
 // ใช้ el ตรงๆ (ไม่ใช่แค่ id) เพื่อรองรับทั้งช่อง input/select/textarea แบบ id คงที่ และแบบ dynamic (เช่นแถววิธีแก้ไขที่เพิ่ม/ลบได้)
@@ -4048,7 +4062,7 @@ async function loadData(){
     const sdk = window._firebaseSdk;
     // v9.34 — เคลม/ข้อเสนอ/Error รอตรวจ: ใช้ snapshot แรกของ onSnapshot เป็นข้อมูลเริ่มต้นแทน getDocs (อ่านจำนวนเท่าเดิม ไม่อ่านซ้ำ)
     // หลังจากนั้นได้เฉพาะรายการที่เปลี่ยน · ถ้าฟังไม่ได้ จะตกไปใช้ getDocs แบบเดิมอัตโนมัติ
-    const liveOrGet = (key, col)=> liveBoot(key).then(arr=>{ if(arr) return arr; if(LIVE.fail[key]==='timeout'||LIVE.fail[key]==='cache') setTimeout(()=>liveScheduleRetry(key, 60000), 0); return sdk.getDocs(sdk.collection(db,col)).then(sn=>{ const a=[]; sn.forEach(d=>a.push({ id:d.id, ...d.data() })); return a; }); });
+    const liveOrGet = (key, col)=> liveBoot(key).then(arr=>{ if(arr) return arr; if(LIVE.fail[key]==='timeout'||LIVE.fail[key]==='cache') setTimeout(()=>liveScheduleRetry(key, 60000), 0); return sdk.getDocs(LIVE_DEF[key].build(sdk)).then(sn=>{ const a=[]; sn.forEach(d=>a.push({ id:d.id, ...d.data() })); return a; }); });
     const _lite = isLiteEngineer(); // v11.66
     const [docsSnap, propArr, pendArr, claimsArr, nickSnap, catDoc, supDoc, catVerDoc] = await Promise.all([
       (isEditorReal() ? fsLoadDocumentsSmart(sdk) : Promise.resolve(null)),
@@ -4153,7 +4167,7 @@ async function loadData(){
   renderAll();
 }
 // ===================== แคช Error รายประเภทไว้ในเครื่อง (localStorage) — อยู่ข้ามการ Refresh/ปิดแอป ไม่เหมือนแคชในหน่วยความจำเดิม =====================
-const ERROR_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // แคชอยู่ได้ 6 ชั่วโมง ก่อนถือว่าเก่าแล้วดึงใหม่จาก Firestore (กันข้อมูลค้างนานเกินไปถ้ามีคนอื่นแก้ไข)
+const ERROR_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // v12.81 — 24 ชั่วโมง (เดิม 6) ถ้ามีคนแก้ เลขเวอร์ชันจะบังคับอ่านใหม่อยู่แล้ว ก่อนถือว่าเก่าแล้วดึงใหม่จาก Firestore (กันข้อมูลค้างนานเกินไปถ้ามีคนอื่นแก้ไข)
 function errorCacheKey(category){ return 'trbl_cache_errors_' + category; }
 function loadErrorsCacheFromStorage(category){
   try{
@@ -4362,7 +4376,7 @@ const LIVE = { subs:{}, on:{}, ready:{}, buf:{}, verifiedAt:{}, retry:{}, tok:{}
 const LIVE_DEF = {
   claims:        { label:'เคลม/แจ้งปัญหา',        build: sdk=>sdk.collection(db,'claims'),        after: ()=>liveAfterClaims() },
   proposals:     { label:'ข้อเสนอวิธีแก้',          build: sdk=>sdk.collection(db,'proposals'),     after: ()=>liveAfterReview() },
-  pendingErrors: { label:'Error ใหม่รอตรวจ',        build: sdk=>sdk.collection(db,'pendingErrors'), after: ()=>liveAfterReview() },
+  pendingErrors: { label:'Error ใหม่รอตรวจ',        build: sdk=>sdk.query(sdk.collection(db,'pendingErrors'), sdk.where('status','==','pending')), after: ()=>liveAfterReview() },
   claimNotices:  { label:'แจ้งเตือนความคืบหน้าเคลม', build: sdk=>sdk.query(sdk.collection(db,'claimNotices'), sdk.where('submittedBy','==',myUserEmail)), after: ()=>liveAfterNotices() }
 };
 const _liveT = {};
@@ -4574,7 +4588,20 @@ function fsBumpRpActivity(){
       .catch(e=>console.warn('แจ้งเตือน RP activity ไม่สำเร็จ (ไม่กระทบข้อมูลหลัก):', e));
   }catch(e){ console.warn('แจ้งเตือน RP activity ไม่สำเร็จ (ไม่กระทบข้อมูลหลัก):', e); }
 }
-async function fsAddClaim(fields){ showLoadingOverlay('กำลังบันทึก...'); try{ await initFirebase(); const sdk=window._firebaseSdk; const ref = await sdk.addDoc(sdk.collection(db,'claims'), fields); fsBumpClaimsActivity(); return ref.id; }finally{ hideLoadingOverlay(); } }
+// v12.81 — เคลมใหม่ใช้ id เดียวกันทุกครั้งที่กดส่งซ้ำ (เดิมถ้าเซิร์ฟเวอร์ตอบช้าเกินเวลาแล้วข้อมูลขึ้นทีหลัง การส่งซ้ำจะได้เคลมซ้ำ 2 รายการ)
+let claimNewId = '', claimNewTried = false;
+async function fsAddClaim(fields){ showLoadingOverlay('กำลังบันทึก...'); try{
+  await initFirebase(); const sdk=window._firebaseSdk;
+  if(!claimNewId) claimNewId = sdk.doc(sdk.collection(db,'claims')).id;
+  const id = claimNewId, ref = sdk.doc(db,'claims',id);
+  if(claimNewTried){ // เคยส่งแล้วไม่ได้คำตอบ → ดูก่อนว่าขึ้นไปแล้วหรือยัง (อ่านเฉพาะของตัวเอง)
+    const sn = await sdk.getDocs(sdk.query(sdk.collection(db,'claims'), sdk.where('submittedBy','==',myUserEmail)));
+    let has = false; sn.forEach(d=>{ if(d.id===id) has = true; });
+    if(has){ const f = Object.assign({}, fields); delete f.status; delete f.createdAt; delete f.serviceOrderNo; await sdk.updateDoc(ref, f); fsBumpClaimsActivity(); return id; }
+  }
+  claimNewTried = true;
+  await sdk.setDoc(ref, fields); fsBumpClaimsActivity(); return id;
+}finally{ hideLoadingOverlay(); } }
 async function fsUpdateClaim(id, fields){ showLoadingOverlay('กำลังบันทึก...'); try{ await initFirebase(); const sdk=window._firebaseSdk; await sdk.updateDoc(sdk.doc(db,'claims',id), fields); fsBumpClaimsActivity(); }finally{ hideLoadingOverlay(); } }
 async function fsDeleteClaim(id){ showLoadingOverlay('กำลังลบ...'); try{ await initFirebase(); const sdk=window._firebaseSdk; await sdk.deleteDoc(sdk.doc(db,'claims',id)); fsBumpClaimsActivity(); dxInvalidate(); }finally{ hideLoadingOverlay(); } }
 // แจ้งเตือนความคืบหน้าเคลมให้ผู้แจ้ง — เก็บเป็นเอกสารแยกต่างหาก (claimId เป็น doc id เดียวกับเคลม) ไม่ผูกวงจรชีวิตกับเอกสารเคลมหลัก
@@ -5078,7 +5105,7 @@ async function ensureOwnerSheetTab(spreadsheetId, ownerName, headers){
 // v8.90 — กัน formula injection: ข้อความที่ผู้ใช้กรอกแล้วขึ้นต้นด้วย = + @ จะถูกใส่ ' นำหน้าให้เป็นข้อความธรรมดา (ยกเว้นสูตร =HYPERLINK ที่ระบบสร้างเอง)
 function sheetSafeCell(v){ return (typeof v==='string' && /^[=+@]/.test(v) && !/^=HYPERLINK\(/i.test(v)) ? "'"+v : v; }
 function sheetSafeRows(rows){ return (rows||[]).map(r=>Array.isArray(r) ? r.map(sheetSafeCell) : sheetSafeCell(r)); }
-async function appendClaimRowToSheet(spreadsheetId, rowsData, tabTitle){
+async function appendClaimRowToSheet(spreadsheetId, rowsData, tabTitle, _try){
   const token = await ensureDriveAccess();
   const tabPrefix = tabTitle ? `'${String(tabTitle).replace(/'/g,"''")}'!` : '';
   // ตรวจว่าเป็น flat array (header) หรือ array of arrays (data rows)
@@ -5099,6 +5126,28 @@ async function appendClaimRowToSheet(spreadsheetId, rowsData, tabTitle){
   });
   if(!res.ok) throw new Error('บันทึกแถวลง Sheet ไม่สำเร็จ: '+await googleApiErrorMessage(res));
   const data = await res.json();
+  // v12.81 — ตรวจว่าแถวที่เขียนยังเป็นของเรา (ถ้ามีคนย้ายพร้อมกัน แถวอาจถูกเขียนทับ) → เขียนใหม่ต่อท้าย ก่อนจะลบเคลมออกจากแอป
+  if(Array.isArray(rowsData[0]) && tabTitle){
+    await new Promise(r=>setTimeout(r, 1500 + Math.floor(Math.random()*700)));
+    // เทียบด้วย id ของเคลมในคอลัมน์ JSON ช่องสุดท้าย (ไม่เทียบ S/N เพราะ Sheet แปลงเลขที่ขึ้นต้นด้วย 0)
+    const idOf = v=>{ try{ return JSON.parse(String(v||'')).id || ''; }catch(_){ return ''; } };
+    const last = values[0].length, myId = idOf(values[0][last-1]);
+    if(myId){
+      const colL = n=>{ let r=''; while(n>0){ const m=(n-1)%26; r=String.fromCharCode(65+m)+r; n=Math.floor((n-1)/26); } return r; };
+      const chk = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(`${tabPrefix}A${nextRow}:${colL(last)}${nextRow+values.length-1}`)}`, { headers:{ Authorization:`Bearer ${token}` } });
+      if(!chk.ok) throw new Error('ตรวจแถวที่บันทึกใน Sheet ไม่สำเร็จ: '+await googleApiErrorMessage(chk));
+      const got = (await chk.json()).values||[];
+      if(idOf((got[0]||[])[last-1]) !== myId){
+        if((_try||0) >= 4) throw new Error('มีคนบันทึกลง Sheet พร้อมกันหลายครั้ง — ลองใหม่อีกครั้ง');
+        // แถวอะไหล่ชิ้นถัดๆ ไปของเราที่ไม่ถูกทับ (อีกคนมีแถวน้อยกว่า) ต้องล้างออก ไม่ให้ค้างปนกับของเขา
+        const same = (a,b)=>[2,3,8,9].every(k=>String((a||[])[k]==null?'':a[k]).replace(/^'/,'').trim()===String((b||[])[k]==null?'':b[k]).replace(/^'/,'').trim());
+        for(let k=1;k<values.length;k++) if(got[k] && got[k].length && same(got[k], values[k]) && !idOf(got[k][last-1])){
+          await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(`${tabPrefix}A${nextRow+k}:${colL(last)}${nextRow+k}`)}:clear`, { method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' }, body:'{}' });
+        }
+        return appendClaimRowToSheet(spreadsheetId, rowsData, tabTitle, (_try||0)+1);
+      }
+    }
+  }
   return { raw: data, rowIndex: nextRow };
 }
 
@@ -5323,7 +5372,7 @@ async function shRestoreRec(start){
     if(JSON.stringify((rows[0]||[]).slice(0,8)) !== JSON.stringify(rec.row.slice(0,8))) throw new Error('แถวใน Sheet เปลี่ยนไปแล้ว — เปิดรายการใหม่อีกครั้ง');
     const snap = await shReadSnapshot(SHM.sheetId, tab.title, rec.start);
     let c = snap;
-    if(!c){ try{ const jv = (rows[0]||[])[26]; if(typeof jv === 'string' && jv.charAt(0) === '{') c = JSON.parse(jv); }catch(_){ c = null; } } // v12.80 — ไม่มีโน้ต → ลองคอลัมน์ JSON ท้ายตาราง
+    if(!c){ try{ const jv = (rows[0]||[]).slice(-1)[0]; if(typeof jv === 'string' && jv.charAt(0) === '{') c = JSON.parse(jv); /* v12.81 — JSON คือช่องสุดท้ายเสมอ (เคลม AA · แจ้งปัญหา V) */ }catch(_){ c = null; } } // v12.80 — ไม่มีโน้ต → ลองคอลัมน์ JSON ท้ายตาราง
     const full = !!c;
     if(!c){ const header = (await get('1:1'))[0]||[]; c = shClaimFromRows(header, rows, tab.title.indexOf(' - แจ้งปัญหา - ')>=0); c.submittedBy = c.submittedBy || myUserEmail; }
     const L = shRecLabel(SHM.kind, rec);
@@ -6864,6 +6913,7 @@ function resetPerAccountCaches(){
   try{ _claimsSheetIdCache = null; _profilesSheetIdCache = null; _sheetDoneCountCache = {}; }catch(e){}
   // v9.36 — ล้างแคช/ร่างใน localStorage ที่ผูกกับบัญชีเดิมตอนสลับบัญชี (เก็บเฉพาะค่าตั้งค่าหน้าจอที่ไม่ผูกบัญชี: mgr_hidden_cols_*)
   try{ Object.keys(localStorage).forEach(k=>{ if(!k.startsWith('mgr_hidden_cols_') && !k.startsWith('f1_bdayshown_') && !k.startsWith('firmer_err_draft_new:') && !k.startsWith('firmer_err_draft_eng:')) localStorage.removeItem(k); }); }catch(e){}
+  try{ _myPendDone = []; }catch(e){}
   try{ myUserProfile = null; _engCertDataCache = null; _supCertDataCache = null; profileLabelMap = {}; _profileLabelsLoaded = false; }catch(e){}
   try{ f1ResetExamTrainState(); }catch(e){}
   try{ supActiveTab = 'trbl'; }catch(e){}
@@ -6926,14 +6976,17 @@ function initVersionCheck(){
     const verRef = sdk.doc(db,'meta','appVersion');
     // (v8.00) อ่านก่อน — เขียนเฉพาะตอน version ใน Firestore เก่ากว่า APP_VERSION เท่านั้น
     // ป้องกัน 1 write ต่อ login ต่อ user ที่เกิดขึ้นโดยไม่จำเป็น
-    sdk.getDoc(verRef).then(snap=>{
+    let _verDone = false; // v12.81 — ใช้ผลแรกจากตัวฟังสด ไม่อ่านซ้ำ
+    const _verFirst = snap=>{
+      if(_verDone) return; _verDone = true;
       const serverVersion = snap.exists() ? snap.data().version : null;
       if(!serverVersion || versionGreater(APP_VERSION, serverVersion)){ // v8.90 — เขียนเฉพาะเมื่อเวอร์ชันของเราใหม่กว่า (เครื่องที่ค้างโค้ดเก่าจะไม่ถอยเวอร์ชันของทุกคน)
         sdk.setDoc(verRef, { version: APP_VERSION, updatedAt: Date.now() })
           .catch(e=>console.warn('บันทึกเวอร์ชันแอปไม่สำเร็จ (ไม่กระทบการใช้งาน):', e));
       }
-    }).catch(e=>console.warn('อ่านเวอร์ชันแอปไม่สำเร็จ (ไม่กระทบการใช้งาน):', e));
+    };
     sdk.onSnapshot(verRef, (snap)=>{
+      try{ if(!(snap.metadata && snap.metadata.fromCache)) _verFirst(snap); }catch(_){}
       if(!snap.exists()) return;
       const serverVersion = snap.data().version;
       if(serverVersion && versionGreater(serverVersion, APP_VERSION)) showVersionUpdateBanner(serverVersion);
@@ -6998,6 +7051,7 @@ const MAINTENANCE_MODE_LIST = [
   { key:'backup', label:'📤 Export/Backup (สำรองข้อมูลลง Drive)', up:true },
 ];
 let maintenanceMode = { lockedModes:{}, message:'' };
+let _maintFirst = null, _maintFirstOk = null;
 let _maintenanceWatchStarted = false;
 // ล็อกแล้วถ้าตัวเองถูกติ๊ก หรือถ้าเป็นหน้าย่อย (มี ':') แล้วหน้าหลักของมันถูกติ๊กไว้ด้วย (ล็อกหน้าหลัก = ล็อกยกชุดทุกหน้าย่อย)
 function isModeLocked(mode){
@@ -7049,7 +7103,9 @@ function initMaintenanceWatch(){
   try{
     const sdk = window._firebaseSdk;
     const maintRef = sdk.doc(db,'meta','maintenanceMode');
+    _maintFirst = new Promise(res=>{ _maintFirstOk = res; setTimeout(()=>res(false), 6000); });
     sdk.onSnapshot(maintRef, (snap)=>{
+      if(_maintFirstOk) setTimeout(_maintFirstOk, 0, true);
       maintenanceMode = snap.exists() ? { lockedModes: snap.data().lockedModes || {}, message: snap.data().message || '' } : { lockedModes:{}, message:'' };
       applyMaintenanceLock();
       // ถ้ากำลังอยู่หน้าตั้งค่าระบบและเป็น Super Admin อยู่ด้วย ให้ sync checkbox ให้ตรงของจริงเสมอ (เผื่อแก้จากเครื่องอื่น)
@@ -7233,7 +7289,7 @@ function initRpRealtimeWatch(){
       if(ts===_lastSeenRpActivityTs) return;
       _lastSeenRpActivityTs = ts;
       // รีเฟรช RP ในหน้าที่เกี่ยวข้อง
-      if(currentMode==='admin-service') renderAdminServiceView();
+      if(currentMode==='admin-service') renderAdminServiceView(true);
       if((currentMode==='mgr' && !_mgrCertOnly)){ updateMgrPendingBadge(true); dxLive('rp'); }
       if(currentMode==='eng') renderEngMyWorkRpSection();
     }, (e)=>console.warn('ฟังการเปลี่ยนแปลง RP ไม่สำเร็จ (ไม่กระทบการใช้งาน):', e));
@@ -7385,8 +7441,11 @@ async function checkAccessAndLoad(){
   initMaintenanceWatch();
   try{
     const sdk = window._firebaseSdk;
+    const _mFirst = _maintFirst; _maintFirst = null;
+    if(!(_mFirst && await _mFirst)){ // v12.81 — ปกติใช้ค่าจากตัวฟังสดที่เพิ่งเปิด (ไม่อ่านซ้ำ) · ฟังไม่ได้ค่อยอ่านตรง
     const maintSnap = await sdk.getDoc(sdk.doc(db,'meta','maintenanceMode'));
     maintenanceMode = maintSnap.exists() ? { lockedModes: maintSnap.data().lockedModes || {}, message: maintSnap.data().message || '' } : { lockedModes:{}, message:'' };
+    }
   }catch(e){ console.warn('อ่านสถานะล็อกหน้าปิดปรับปรุงไม่สำเร็จ (ไม่กระทบการใช้งาน):', e); }
   if(isAppFullyLocked() && !isSuperAdmin()){
     $('gsi-overlay').classList.remove('show');
@@ -7421,7 +7480,7 @@ async function checkAccessAndLoad(){
   $('gsi-overlay').classList.remove('show');
   $('access-request-overlay').classList.remove('show');
   updateNotifBadge(); try{ f1ObRefreshPill(); f1ObPersist(); setTimeout(()=>f1ObAutoSend(), 8000); }catch(_){}
-  await checkUserProfileGate(); try{ renderSupIdentityOptions(); }catch(_){} setTimeout(()=>{ try{ checkBirthdayToday(); }catch(_){} }, 1800); // v11.00 — แจ้งวันเกิดเพื่อนร่วมงาน (วันละครั้ง) // บังคับกรอกโปรไฟล์ครั้งแรก (ยกเว้น Super Admin) — เช็คว่ามี userProfiles/{email} หรือยัง ครอบคลุมทั้งคนใหม่และคนเก่าที่ยังไม่เคยกรอก
+  await checkUserProfileGate(); loadMyPendDone(); try{ renderSupIdentityOptions(); }catch(_){} setTimeout(()=>{ try{ checkBirthdayToday(); }catch(_){} }, 1800); // v11.00 — แจ้งวันเกิดเพื่อนร่วมงาน (วันละครั้ง) // บังคับกรอกโปรไฟล์ครั้งแรก (ยกเว้น Super Admin) — เช็คว่ามี userProfiles/{email} หรือยัง ครอบคลุมทั้งคนใหม่และคนเก่าที่ยังไม่เคยกรอก
   // รีเซ็ต mode ทุกครั้งที่ login/สลับบัญชี — กันบั๊ก: currentMode ของบัญชีก่อนหน้า (เช่น 'admin-service') ค้างอยู่
   // ทำให้บัญชีใหม่ที่ไม่ใช่ Admin Service ยังเห็นหน้า admin-service อยู่ แม้ว่า mode button จะแสดงถูกแล้ว
   if(window._pendingModeSwitch){
@@ -7467,6 +7526,7 @@ async function saveNickname(){
   const val = $('nickname-input').value.trim();
   const btn = $('nickname-save-btn');
   btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  showLoadingOverlay('กำลังบันทึก...');
   try{
     const sdk = window._firebaseSdk;
     const docId = myNicknameDocId || myGoogleId || uid('nick');
@@ -7479,7 +7539,7 @@ async function saveNickname(){
     showToast('✅ ตั้งชื่อเล่นเรียบร้อย — ยินดีต้อนรับ ' + val);
   }catch(e){
     showToast('⚠ บันทึกชื่อเล่นไม่สำเร็จ: '+e.message);
-  }finally{
+  }finally{ hideLoadingOverlay();
     btn.disabled = false; btn.textContent = nicknameModalIsFirstTime ? 'เริ่มใช้งาน' : 'บันทึก';
   }
 }
@@ -7810,6 +7870,7 @@ async function saveUserProfile(){
   }
   const btn = $('profile-save-btn');
   btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  showLoadingOverlay('กำลังบันทึก...');
   const isEditingOther = !!rosterEditingEmail;
   try{
     await initFirebase();
@@ -7856,7 +7917,7 @@ async function saveUserProfile(){
     upsertProfileRowInSheet(docId, merged); // ซิงก์ขึ้น Google Sheet แบบไม่บล็อก UI — พลาดได้ไม่กระทบข้อมูลใน Firestore
   }catch(e){
     showToast('⚠ บันทึกโปรไฟล์ไม่สำเร็จ: '+e.message);
-  }finally{
+  }finally{ hideLoadingOverlay();
     btn.disabled = false; btn.textContent = profileModalIsFirstTime ? 'เริ่มใช้งาน' : 'บันทึก';
   }
 }
@@ -7896,6 +7957,7 @@ async function saveCeoNickname(){
   if(!nickname){ showToast('⚠ กรุณากรอกชื่อเล่น'); return; }
   const btn = $('ceo-nickname-save-btn');
   btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  showLoadingOverlay('กำลังบันทึก...');
   try{
     await initFirebase();
     const sdk = window._firebaseSdk;
@@ -7910,7 +7972,7 @@ async function saveCeoNickname(){
     showToast('✅ บันทึกชื่อเล่นเรียบร้อย');
   }catch(e){
     showToast('⚠ บันทึกไม่สำเร็จ: '+e.message);
-  }finally{
+  }finally{ hideLoadingOverlay();
     btn.disabled = false; btn.textContent = 'บันทึก';
   }
 }
@@ -8886,6 +8948,7 @@ function wireOrgChartEditControls(){
 
 async function saveOrgChartReassignment(email, newPosition, newArea){
   if(!isManager()){ showToast('⛔ เฉพาะ Manager เท่านั้นที่โยกย้ายตำแหน่ง/เขตได้'); return; }
+  showLoadingOverlay('กำลังบันทึก...');
   try{
     await initFirebase();
     const sdk = window._firebaseSdk;
@@ -8903,7 +8966,7 @@ async function saveOrgChartReassignment(email, newPosition, newArea){
     upsertProfileRowInSheet(email, synced); // ซิงก์ขึ้น Google Sheet แบบไม่บล็อก UI
   }catch(e){
     showToast('⚠ บันทึกการโยกย้ายไม่สำเร็จ: '+e.message);
-  }
+  }finally{ hideLoadingOverlay(); }
 }
 
 /* ===================== ROSTER (รายชื่อผู้ใช้งาน) — Manager เท่านั้น: ดู/แก้ไข/ลบโปรไฟล์ทุกคน + ซิงก์ Google Sheet + Export Excel =====================
@@ -9983,9 +10046,21 @@ $('down-modal-submit').addEventListener('click', async ()=>{
 });
 
 /* ===================== NOTIFICATIONS (Engineer's submitted-error status) ===================== */
+// v12.81 — ฝั่ง Editor ฟังสดเฉพาะ Error ที่ "รอตรวจ" (เดิมอ่านที่ตรวจเสร็จแล้วทั้งหมดซ้ำทุกครั้งที่เปิดแอป)
+// รายการที่ตัวเองเคยส่งและตรวจเสร็จแล้ว โหลดแยกครั้งเดียวหลังเปิดแอป เก็บใน _myPendDone
+let _myPendDone = [];
+async function loadMyPendDone(){
+  if(!DATA || isLiteEngineer() || isAdminServiceReal()) return;
+  try{ _myPendDone = (await liteGetOwn('pendingErrors')).filter(p=>p.status!=='pending'); updateNotifBadge(); }catch(e){ console.warn('โหลด Error ที่ฉันเคยส่งไม่สำเร็จ:', e && e.message); }
+}
+function myPendingErrorsAll(){ const a = (DATA && DATA.pendingErrors)||[]; if(!_myPendDone.length) return a; const ids = new Set(a.map(x=>x.id)); return a.concat(_myPendDone.filter(x=>!ids.has(x.id))); }
+async function fetchApprovedPending(category){
+  await initFirebase(); const sdk = window._firebaseSdk; const w = [sdk.where('status','==','approved')]; if(category) w.push(sdk.where('category','==',category));
+  const sn = await sdk.getDocs(sdk.query(sdk.collection(db,'pendingErrors'), ...w)); const a = []; sn.forEach(d=>a.push({ id:d.id, ...d.data() })); return a;
+}
 function myResolvedSubmissions(){
   if(!myUserName || !DATA) return [];
-  return (DATA.pendingErrors||[]).filter(p=>mySubmitterNames().includes(p.submitterName) && p.status!=='pending');
+  return myPendingErrorsAll().filter(p=>mySubmitterNames().includes(p.submitterName) && p.status!=='pending');
 }
 function myResolvedProposals(){
   if(!myUserName || !DATA) return [];
@@ -10086,7 +10161,7 @@ function notifGoAccess(reqId){
 }
 async function renderNotifList(){
   const list = $('notif-list');
-  const myErrs = (DATA.pendingErrors||[]).filter(p=>mySubmitterNames().includes(p.submitterName)).sort((a,b)=>b.createdAt-a.createdAt);
+  const myErrs = myPendingErrorsAll().filter(p=>mySubmitterNames().includes(p.submitterName)).sort((a,b)=>b.createdAt-a.createdAt);
   const myProps = (DATA.proposals||[]).filter(p=>mySubmitterNames().includes(p.submitterName)).sort((a,b)=>b.createdAt-a.createdAt);
   // แสดงเฉพาะรายการที่ "รอตรวจสอบ" หรือ "จบสถานะแล้วแต่ยังไม่เคยเห็นผล" — พอเคยเห็นผลแล้วจะหายไปจากรายการ ไม่ค้างอยู่ตลอดไป
   const myErrsVisible = myErrs.filter(p=>p.status==='pending' || !p.notifRead);
@@ -11378,7 +11453,7 @@ async function purgeProposalsOfError(errorId){
 // Error ที่อนุมัติจากคิวมี id = 'e_' + id คำขอ → ลบตรงตัวได้ · คำขอเก่า (ก่อน v8.90) ใช้เทียบ Product/รุ่น/รหัส/อาการ
 const peKey = x=>[x.category, x.model, x.errorCode||'', String(x.symptom||'').trim()].join('\u0001');
 async function purgePendingOfError(errorId, err){
-  const list = (DATA.pendingErrors||[]).filter(pe=>pe.status==='approved');
+  let list = []; try{ list = await fetchApprovedPending(err && err.category); }catch(e){ console.warn('อ่านคำขอที่อนุมัติแล้วไม่สำเร็จ:', e.message); }
   const stillHas = k=>(DATA.errors||[]).some(e=>e.id!==errorId && peKey(e)===k);
   const hit = list.filter(pe=>('e_'+pe.id)===errorId || (err && peKey(pe)===peKey(err) && !stillHas(peKey(pe))));
   if(!hit.length) return;
@@ -11390,7 +11465,8 @@ async function purgePendingOfError(errorId, err){
 async function sweepOrphanApprovedPending(){
   try{ await ensureAllErrorsLoaded(); }catch(e){ showToast('⚠ โหลดข้อมูล Error ไม่สำเร็จ: '+e.message); return; }
   const ids = new Set((DATA.errors||[]).map(e=>e.id)), keys = new Set((DATA.errors||[]).map(peKey));
-  const orphans = (DATA.pendingErrors||[]).filter(pe=>pe.status==='approved' && canManageErrorOf(pe.category, pe.model) && !ids.has('e_'+pe.id) && !keys.has(peKey(pe)));
+  let _appr; try{ _appr = await fetchApprovedPending(); }catch(e){ showToast('⚠ โหลดรายการไม่สำเร็จ: '+e.message); return; }
+  const orphans = _appr.filter(pe=>canManageErrorOf(pe.category, pe.model) && !ids.has('e_'+pe.id) && !keys.has(peKey(pe)));
   if(!orphans.length){ showToast('✓ ไม่มีคำขอที่ Error ถูกลบไปแล้ว'); return; }
   const lines = orphans.slice(0,12).map(pe=>'• '+pe.model+' — '+(pe.errorCode||pe.symptom)).join('\n') + (orphans.length>12?'\n… และอีก '+(orphans.length-12)+' รายการ':'');
   if(!confirm('พบคำขอที่อนุมัติแล้วแต่ Error ถูกลบไปแล้ว '+orphans.length+' รายการ:\n'+lines+'\n\nลบรายการเหล่านี้ออกจาก "Error ที่ส่งเข้าคิว" ใช่ไหม?')) return;
@@ -12034,7 +12110,7 @@ async function doclinkSaveMulti(){
       const it = q[i]; it.state = 'up'; it.pct = 0; dlqRowStatus(it);
       let fid = null, primaryDone = false;
       try{
-        const url = await driveUploadLargeFile(it.file, it.file.name, folderIds[it.info.label], pct=>{ it.pct = pct; dlqRowStatus(it); });
+        const url = await driveUploadLargeFile(it.file, it.file.name, folderIds[it.info.label], pct=>{ it.pct = pct; dlqRowStatus(it); updateLoadingOverlayText(`กำลังอัปโหลด ${ok+fail}/${q.length} ไฟล์... (${pct}%)`); });
         fid = extractDriveFileId(url);
         await grantUploaderEdit(url);
         it.state = 'save'; dlqRowStatus(it);
@@ -12049,7 +12125,7 @@ async function doclinkSaveMulti(){
           const ref = await sdk.addDoc(sdk.collection(db,'documents'), f);
           DATA.documents.push({ id:ref.id, ...f }); docsAdded++; primaryDone = true;
         }
-        it.state = 'done'; ok++;
+        it.state = 'done'; ok++; updateLoadingOverlayText(`กำลังอัปโหลด ${ok+fail}/${q.length} ไฟล์...`);
       }catch(e){
         fail++; it.state = 'err'; it.err = e && e.message || 'ผิดพลาด';
         if(fid && !primaryDone){ try{ await examApiRetry('drvTrash', { ids:[fid] }); }catch(_){ it.err += ' (ไฟล์ที่อัปโหลดไว้ลบไม่สำเร็จ ตรวจใน Drive)'; } }
@@ -12057,7 +12133,8 @@ async function doclinkSaveMulti(){
       dlqRowStatus(it);
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  showLoadingOverlay(`กำลังอัปโหลด 0/${q.length} ไฟล์...`);
+  try{ await Promise.all([worker(), worker(), worker()]); } finally { hideLoadingOverlay(); }
   if(docsAdded){ try{ await fsBumpDocsVersion(); }catch(e){ console.warn('bump docsVersion', e); } try{ fsWriteLog(`แนบเอกสาร ${ok} ไฟล์ → ${category} · ${model} · ${typeLabel}`); }catch(_){} }
   unlock();
   doclinkQueue = doclinkQueue.filter(x=>x.state!=='done');
@@ -12241,13 +12318,15 @@ $('doclink-save-btn').addEventListener('click', async ()=>{
       const typeLabel = docTypeHasSubtypes(docType) ? subtypeLabel(docType, videoSubtype) : docTypeLabel(docType);
       showLoadingOverlay('กำลังเตรียมโฟลเดอร์ปลายทาง...');
       let folderId;
-      try{ folderId = await ensureDocumentFolderPath(category, model, typeLabel); }
-      finally{ hideLoadingOverlay(); }
-      url = await driveUploadLargeFile(file, file.name, folderId, (pct)=>{
+      try{
+      folderId = await ensureDocumentFolderPath(category, model, typeLabel);
+      updateLoadingOverlayText('กำลังอัปโหลด...');
+      url = await driveUploadLargeFile(file, file.name, folderId, (pct)=>{ updateLoadingOverlayText(`กำลังอัปโหลด... ${pct}%`);
         $('doclink-upload-progress-bar').style.width = pct+'%';
         $('doclink-upload-progress-text').textContent = `กำลังอัปโหลด... ${pct}%`;
       });
       await grantUploaderEdit(url);
+      } finally { hideLoadingOverlay(); }
     }catch(e){ f1TrackStop(); await f1RollbackCreated(); showToast('⚠ อัปโหลดไม่สำเร็จ: '+e.message); saveBtn.disabled=false; saveBtn.style.opacity=''; saveBtn.style.cursor=''; return; }
   }
 
@@ -12781,7 +12860,7 @@ function claimDateFieldsOf(c){
 function claimDateValue(c, f){ return !c ? '' : (f.key==='closeDate' ? (c.closeDate||c.claimDate||'') : (c[f.key]||'')); }
 // ชื่อวันที่ที่ยังไม่กรอก — เคลม: ต้องครบทุกช่อง · แจ้งปัญหา: ต้องมีเฉพาะวันที่จบเคส (เหมือนเดิม)
 function claimMissingDates(c){
-  return claimDateFieldsOf(c).filter(f=>!claimDateValue(c,f)).map(f=>f.label);
+  return claimDateFieldsOf(c).filter(f=>!(c && c.type==='report' && f.key==='openDate') && !claimDateValue(c,f)).map(f=>f.label); // v12.81 — แจ้งปัญหา: วันที่เปิดเคสไม่บังคับ
 }
 
 // 5 หมวดไฟล์แนบเฉพาะทาง — แต่ละหมวดแนบได้หลายไฟล์ในตัวเอง หมวดบังคับ (alarmError) — swVersion/jobSheet ไม่บังคับตั้งแต่ v11.57 ที่เหลือไม่บังคับ
@@ -13670,7 +13749,7 @@ async function f1ObEnqueueClaim(){
     else if(isEdit){ try{ kept[g.key].push(JSON.parse(JSON.stringify(a))); }catch(_){} } }); });
   const id = claimOutboxId || (isEdit ? ('obe_'+claimEditingId) : ('ob'+Date.now()));
   const draft = { type:claimDraft.type, claimant:claimDraft.claimant, siteName:claimDraft.siteName, category:claimDraft.category, model:claimDraft.model, serialNumber:claimDraft.serialNumber, problem:claimDraft.problem, problemDetail:claimDraft.problemDetail, solution:claimDraft.solution, problemDate:claimDraft.problemDate, fixDate:claimDraft.fixDate, parts:claimDraft.parts, loanSlipNo:claimDraft.loanSlipNo, jobFactorium:claimDraft.jobFactorium };
-  await f1ObPut({ id, kind:isEdit?'claimEdit':'claim', editId:isEdit?claimEditingId:null, owner:myUserEmail, savedAt:Date.now(), draft, kept, files });
+  await f1ObPut({ id, kind:isEdit?'claimEdit':'claim', editId:isEdit?claimEditingId:null, owner:myUserEmail, savedAt:Date.now(), draft, kept, files, cid:isEdit?'':(claimNewId||'') });
   claimOutboxId = id;
   f1ObPersist();
   f1ObRefreshPill();
@@ -13687,6 +13766,7 @@ async function f1ObRefreshPill(){
   if(!el){ el=document.createElement('button'); el.id='f1-outbox-pill'; el.type='button'; el.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9000;background:#e65100;color:#fff;border:0;border-radius:22px;padding:10px 16px;font:600 13.5px Sarabun,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;'; document.body.appendChild(el); }
   el.textContent='📤 ค้างส่ง '+n+' รายการ (ยังไม่ได้ขึ้นระบบ) — กดเพื่อส่งเดี๋ยวนี้';
   el.onclick=async ()=>{
+    if(document.querySelector('.modal-overlay.show')){ showToast('⚠ มีหน้าต่างเปิดอยู่ — บันทึกหรือปิดก่อน แล้วค่อยกดส่งรายการค้าง (กันข้อมูลที่กำลังกรอกถูกทับ)'); return; } // v12.81
     try{
       await f1ObAutoSend(true);
       const rest=(await f1ObAll()).sort((a,b)=>a.savedAt-b.savedAt)[0];
@@ -13702,8 +13782,8 @@ async function f1ObRefreshPill(){
 async function f1ObSendClaim(it){
   let ex=null;
   if(it.kind==='claimEdit'){ ex=(DATA.claims||[]).find(x=>x.id===it.editId); if(!ex) return false; }
-  openClaimModal(ex, it.draft.type, it);
-  try{ await f1ClaimSave(); }catch(e){ console.warn('Outbox ส่งเคลมไม่สำเร็จ:', e&&e.message); }
+  showLoadingOverlay('กำลังส่งรายการที่ค้างไว้...'); // v12.81 — บอกให้ชัดว่าเป็นการส่งของค้าง และบังฟอร์มที่เปิดชั่วคราว
+  try{ openClaimModal(ex, it.draft.type, it); await f1ClaimSave(); }catch(e){ console.warn('Outbox ส่งเคลมไม่สำเร็จ:', e&&e.message); }finally{ hideLoadingOverlay(); }
   let still=null; try{ still=await f1ObGet(it.id); }catch(_){ still=it; }
   if(still){ // ไม่สำเร็จ — ปิดฟอร์มเงียบๆ ของยังอยู่ใน Outbox
     $('claim-modal').classList.remove('show'); claimOutboxId=null; claimEditingId=null;
@@ -13745,6 +13825,7 @@ window.addEventListener('online', ()=>{ try{ f1ObRefreshPill(); _f1ObNextTry=0; 
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ try{ setTimeout(()=>f1ObAutoSend(),1500); }catch(_){} } });
 setInterval(()=>{ try{ f1ObAutoSend(); }catch(_){} }, 10*60*1000);
 function openClaimModal(existingClaim, type, outboxItem){
+  claimNewId = (outboxItem && outboxItem.cid) || ''; claimNewTried = !!claimNewId;
   claimOutboxId = outboxItem ? outboxItem.id : null;
   if(existingClaim){
     claimEditingId = existingClaim.id;
@@ -14381,7 +14462,7 @@ function myErrorQueueItems(){
   if(!DATA || !DATA.pendingErrors) return [];
   let names = [];
   try{ names = mySubmitterNames(); }catch(e){ names = []; }
-  return DATA.pendingErrors.filter(p=>names.includes(p.submitterName)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  return myPendingErrorsAll().filter(p=>names.includes(p.submitterName)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 }
 function renderEngMyWorkErrSection(){
   const el = $('eng-mywork-err-list');
@@ -14935,13 +15016,16 @@ function openClaimDetail(id){
       if(c.type!=='report'){ o.closeDate = ''; o.claimDate = ''; } // v12.80 — เคลมอะไหล่: เก็บค่าเก่าที่ค้างออก (วันที่รับอะไหล่ = ได้รับจากผู้ผลิต)
       return o;
     };
+    // v12.81 — ค่าตอนเปิดหน้านี้ ใช้เทียบเพื่อบันทึกเฉพาะช่องที่แก้จริง (เดิมเขียนทับทุกช่อง ทำให้ล้างข้อมูลที่อีกคนเพิ่งกรอก)
+    const claimFormBase = claimFormCollect(), claimStatusBase = $('claim-detail-status').value;
+    const claimFormChanged = ()=>{ const o = claimFormCollect(); Object.keys(o).forEach(k=>{ if(o[k]===claimFormBase[k] && !((k==='closeDate'||k==='claimDate') && c.type!=='report' && c[k])) delete o[k]; }); if('closeDate' in o) o.claimDate = ''; return o; };
     // v12.70 — เปลี่ยนสถานะ = แก้ในฟอร์มเท่านั้น ยังไม่บันทึก · ปุ่ม "บันทึกข้อมูลเคลม" บันทึกทั้งสถานะ + Service Order + วันที่ + หมายเหตุครั้งเดียว · ไม่ทำรูปสรุปใหม่ (รูปสรุปไม่มีสถานะ)
     $('claim-detail-save-all').addEventListener('click', async ()=>{
-      const upd = claimFormCollect();
-      const newStatus = $('claim-detail-status').value;
+      const upd = claimFormChanged();
       const prevStatus = c.status;
+      const newStatus = $('claim-detail-status').value!==claimStatusBase ? $('claim-detail-status').value : prevStatus;
       upd.status = newStatus;
-      const svoChanged = upd.serviceOrderNo !== (c.serviceOrderNo||'');
+      const svoChanged = upd.serviceOrderNo!==undefined && upd.serviceOrderNo !== (c.serviceOrderNo||'');
       // กรอกเลข Service Order ครั้งแรกตอนยังอยู่สถานะ "รอเคลม" → ขยับเป็น Draft (ยังไม่ได้ Submit) — Sup เปลี่ยนเป็น "รออะไหล่" เองเมื่อส่งแล้ว
       if(upd.serviceOrderNo && newStatus==='pending' && prevStatus==='pending'){ upd.status = 'draft'; }
       // "เสร็จสิ้น" ต้องกรอกวันที่ครบก่อน (เคลม: ครบทุกช่อง · แจ้งปัญหา: วันที่จบเคส) และไม่ย้ายลงชีตเอง — ต้องกดปุ่ม "ย้ายไป Google Sheet"
@@ -14949,7 +15033,7 @@ function openClaimDetail(id){
         const miss = claimMissingDates(Object.assign({}, c, upd));
         if(miss.length){
           showToast('⚠ บันทึกเป็น "เสร็จสิ้น" ไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', '));
-          const f = claimDateFieldsOf(c).find(x=>!($(x.id).value||'').trim()); const el = f && $(f.id);
+          const f = claimDateFieldsOf(c).find(x=>miss.includes(x.label)); const el = f && $(f.id);
           if(el){ el.scrollIntoView({block:'center'}); el.style.borderColor='var(--red)'; }
           return;
         }
@@ -14961,11 +15045,13 @@ function openClaimDetail(id){
         if(r===null) return;
         upd.closeReason = r.trim();
       } else if(statusChanged && c.closeReason){ upd.closeReason = ''; }
+      if(!statusChanged) delete upd.status;
+      if(!Object.keys(upd).length){ showToast('ไม่มีข้อมูลที่เปลี่ยน'); return; }
       try{
         await fsUpdateClaim(c.id, upd); Object.assign(c, upd);
         if(svoChanged || statusChanged) fsUpsertClaimNotice(c); // แจ้งเตือนผู้แจ้งเคลมว่ามีความคืบหน้า
         renderClaimsView();
-        showToast(statusChanged && upd.status==='received' ? '✓ บันทึกแล้ว เสร็จสิ้น — กดปุ่ม "ย้ายไป Google Sheet" เมื่อพร้อม' : '✓ บันทึกข้อมูลเคลมแล้ว');
+        showToast(statusChanged && c.status==='received' ? '✓ บันทึกแล้ว เสร็จสิ้น — กดปุ่ม "ย้ายไป Google Sheet" เมื่อพร้อม' : '✓ บันทึกข้อมูลเคลมแล้ว');
         const _dm = $('claim-detail-modal'); if(_dm && _dm.classList.contains('show')) openClaimDetail(c.id);
       }catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); }
     });
@@ -14977,7 +15063,7 @@ function openClaimDetail(id){
         if(miss.length){
           showToast('⚠ เลือก "เสร็จสิ้น" ไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', '));
           sel.value = c.status;
-          const f = claimDateFieldsOf(c).find(x=>!($(x.id).value||'').trim()); const el = f && $(f.id);
+          const f = claimDateFieldsOf(c).find(x=>miss.includes(x.label)); const el = f && $(f.id);
           if(el){ el.scrollIntoView({block:'center'}); el.style.borderColor='var(--red)'; }
           return;
         }
@@ -14990,13 +15076,12 @@ function openClaimDetail(id){
       try{
         // v8.88 — ลบไฟล์ใน Drive ก่อน ถ้าพลาดให้ถามก่อนว่าจะลบเฉพาะในแอปไหม
         showLoadingOverlay('กำลังลบไฟล์ใน Drive...');
-        const dr = await deleteClaimDriveAssets(c);
-        hideLoadingOverlay();
+        let dr; try{ dr = await deleteClaimDriveAssets(c); } finally { if(!dr || dr.failed.length) hideLoadingOverlay(); else setTimeout(hideLoadingOverlay, 60); } // v12.81 — ไม่ให้หน้าจอโหลดกะพริบก่อนขั้นถัดไป และปิดเสมอเมื่อพลาด
         if(dr.failed.length && !confirm('ลบไฟล์ใน Google Drive ไม่สำเร็จ '+driveFailSummary(dr)+'\n\nต้องการลบเฉพาะรายการในแอป (ไฟล์ใน Drive จะยังค้างอยู่) หรือไม่?')) return;
         // ถ้าเคลมนี้เคยถูกย้ายไป Sheet แล้วแต่ลบจาก Firestore ไม่สำเร็จ (ค้างอยู่) — ลบแถว Sheet ก่อน
-        await deleteSheetRowIfTracked(c);
+        await withLoading('กำลังลบ...', async ()=>{ await deleteSheetRowIfTracked(c);
         await fsDeleteClaimNotice(c.id); // v9.33 — ลบแจ้งเตือนของเคลมนี้ด้วย กันค้าง
-        await fsDeleteClaim(c.id); DATA.claims = DATA.claims.filter(x=>x.id!==c.id); $('claim-detail-modal').classList.remove('show'); renderClaimsView(); showToast('✓ ลบแล้ว');
+        await fsDeleteClaim(c.id); }); DATA.claims = DATA.claims.filter(x=>x.id!==c.id); $('claim-detail-modal').classList.remove('show'); renderClaimsView(); showToast('✓ ลบแล้ว');
       }
       catch(e){ showToast('⚠ ลบไม่สำเร็จ: '+e.message); }
     });
@@ -15008,7 +15093,7 @@ function openClaimDetail(id){
         : 'เปลี่ยนเคลมอะไหล่นี้เป็น "แจ้งปัญหา"?\n\nสถานะเดิมคงไว้ · วันที่ช่างส่งคืน/ผู้ผลิต/เลขที่ใบยืมที่กรอกไว้จะถูกซ่อน (ไม่ลบ) และไม่ลงชีตแท็บแจ้งปัญหา · ต้องกรอก "วันที่จบเคส" ก่อนย้ายไป Sheet')) return;
       showLoadingOverlay(toClaim ? 'กำลังเปลี่ยนเป็นเคลมอะไหล่...' : 'กำลังเปลี่ยนเป็นแจ้งปัญหา...');
       try{
-        const upd = Object.assign(claimFormCollect(), toClaim ? {type:'claim', status:'pending'} : {type:'report', closeDate: c.mfrReceivedDate||c.closeDate||'', claimDate:''});
+        const upd = Object.assign(claimFormChanged(), toClaim ? {type:'claim', status:'pending'} : {type:'report', closeDate: c.mfrReceivedDate||c.closeDate||'', claimDate:''});
         await initFirebase(); const sdk = window._firebaseSdk;
         await sdk.updateDoc(sdk.doc(db,'claims',c.id), upd); fsBumpClaimsActivity(); Object.assign(c, upd);
         updateLoadingOverlayText('กำลังแจ้งเตือนและอัปเดตรูปสรุป...');
@@ -15031,13 +15116,14 @@ function openClaimDetail(id){
           const day = await claimCloseDialog((el && el.value) || closeDateOf(c) || new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}));
           if(!day) return;
           if(el) el.value = day;
-          const upd = claimFormCollect(); upd.status = 'received';
+          const upd = claimFormChanged(); upd.closeDate = day; upd.claimDate = ''; upd.status = 'received';
           try{ await fsUpdateClaim(c.id, upd); Object.assign(c, upd); }
           catch(e){ showToast('⚠ บันทึกไม่สำเร็จ: '+e.message); return; }
         }
         const miss = claimMissingDates(c);
         if(miss.length){ showToast('⚠ ย้ายไม่ได้ — ยังไม่ได้กรอกวันที่: '+miss.join(', ')+' (กรอกแล้วกด "บันทึกข้อมูลเคลม")'); return; }
         if(!isRep && !confirm('ย้ายเคลมนี้ไป Google Sheet?\n\nระบบจะบันทึกข้อมูลลงชีตของผู้ดูแล Product แล้วลบรายการนี้ออกจากแอพ (ย้อนกลับไม่ได้)')) return;
+        showLoadingOverlay('กำลังเตรียมย้ายไป Google Sheet...'); // v12.81 — เปิดค้างไว้จนย้ายเสร็จ (เดิมช่วงทำรูปสรุปไม่มีหน้าจอโหลด)
         try{
           await fsUpsertClaimNotice(c); // บันทึกแจ้งเตือนสถานะสุดท้ายไว้ก่อนย้าย/ลบเคลมหลัก กันแจ้งเตือนหาย
           try{ await updateSummaryImageForClaim(c); } catch(imgErr){ console.warn('อัปเดตรูปสรุปก่อน archive ไม่สำเร็จ (ไม่กระทบหลัก):', imgErr.message); }
@@ -15047,7 +15133,7 @@ function openClaimDetail(id){
         }catch(e){
           showToast('⚠ ย้ายไป Sheet ไม่สำเร็จ: '+e.message);
           renderClaimsView(); openClaimDetail(c.id);
-        }
+        }finally{ hideLoadingOverlay(); }
       });
     }
   }
@@ -15661,7 +15747,7 @@ function pkpiRenderEdit(){
     const btn = $('pkpi-save'); btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
     try{
       await initFirebase(); const sdk = window._firebaseSdk;
-      await sdk.setDoc(sdk.doc(db,'meta','certKpi'), { product:{ docs, excl:e.excl, bands }, productUpdatedBy:myUserEmail||'', productUpdatedAt:Date.now() }, { merge:true });
+      await withLoading('กำลังบันทึก...', ()=>sdk.setDoc(sdk.doc(db,'meta','certKpi'), { product:{ docs, excl:e.excl, bands }, productUpdatedBy:myUserEmail||'', productUpdatedAt:Date.now() }, { merge:true }));
       pkpiCfg = { docs, excl:[...e.excl], bands: bands.slice().reverse() }; pkpiEdit = null; $('pkpi-set').style.display='none';
       try{ fsWriteLog('ตั้งเกณฑ์ KPI Product'); }catch(_){}
       showToast('✅ บันทึกเกณฑ์ KPI แล้ว'); pkpiRender();
@@ -15727,7 +15813,7 @@ function tbRenderEdit(){
     const btn = $('tb-save'); btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
     try{
       await initFirebase(); const sdk = window._firebaseSdk;
-      await sdk.setDoc(sdk.doc(db,'meta','certKpi'), { trbl:{ bands }, trblUpdatedBy:myUserEmail||'', trblUpdatedAt:Date.now() }, { merge:true });
+      await withLoading('กำลังบันทึก...', ()=>sdk.setDoc(sdk.doc(db,'meta','certKpi'), { trbl:{ bands }, trblUpdatedBy:myUserEmail||'', trblUpdatedAt:Date.now() }, { merge:true }));
       tbCfg = { bands: bands.slice().reverse() }; tbEdit = null; el.style.display='none';
       try{ fsWriteLog('ตั้งเกณฑ์ KPI Troubleshoot'); }catch(_){}
       showToast('✅ บันทึกเกณฑ์ KPI แล้ว'); tbRender();
@@ -17260,9 +17346,12 @@ async function cmUploadAll(){
   if(!todo.length){ showToast('ไม่มีใบที่ต้องอัปโหลด'); return; }
   if(!confirm('อัปโหลด '+todo.length+' ใบ เข้าแท็บ Certificate (Cer ภายใน) ของแต่ละคน\nProduct: '+cat+' · รุ่น: '+model+'\n\nยืนยัน?')) return;
   const btn = $('cm-up-go'), out = $('cm-up-out'); if(btn) btn.disabled = true;
-  await initFirebase(); const sdk = window._firebaseSdk; const fails = []; let ok = 0;
+  showLoadingOverlay('กำลังอัปโหลดใบ Cer 0/'+todo.length+'...');
+  const fails = []; let ok = 0;
+  try{
+  await initFirebase(); const sdk = window._firebaseSdk;
   for(let i=0;i<todo.length;i++){
-    const r = todo[i];
+    const r = todo[i]; updateLoadingOverlayText(`กำลังอัปโหลดใบ Cer ${i+1}/${todo.length}...`);
     if(out) out.innerHTML = `⏳ กำลังอัปโหลด ${i+1}/${todo.length} — ${exH(r.name)} (อย่าปิดหน้านี้)`;
     let fileUrl = '';
     try{
@@ -17281,6 +17370,7 @@ async function cmUploadAll(){
       fails.push(r.name+' ('+(e.message||e)+')');
     }
   }
+  } finally { hideLoadingOverlay(); }
   try{ _engCertDataCache = null; _supCertDataCache = null; dxInvalidate(); }catch(e){}
   try{ fsWriteLog('ออกใบ Cer Manual อัปโหลดเข้าระบบ (Cer ภายใน) '+cat+'/'+model+' — '+ok+' คน'); }catch(_){}
   const left = CERTM.results.filter(r=>r.email && !r.uploaded).length;
@@ -18598,7 +18688,7 @@ async function f1SheetsViaScript(path, query, method, body){
   return new Response(r && r.body != null ? r.body : '', { status: (r && r.status) || 500, headers: { 'Content-Type': 'application/json' } });
 }
 
-function exOverlayText(t){ try{ const el = document.getElementById('global-loading-text'); if(el) el.textContent = t; }catch(_){} }
+function exOverlayText(t){ try{ updateLoadingOverlayText(t); }catch(_){} }
 
 /* ---------- คัดลอกข้อสอบจากชุดอื่น / ทำสำเนาข้อเดิม (ใช้ช้อยส์ซ้ำได้) — เข้าเป็น "ร่างที่ยังไม่บันทึก" แก้ได้ก่อนบันทึก ---------- */
 const EX_COPY_MAX = 100;
@@ -22600,7 +22690,8 @@ async function fsLoadCertRequirements(){
   const snap = await sdk.getDoc(sdk.doc(db,'meta','certRequirements'));
   certRequirements = snap.exists() ? (snap.data().requirements||{}) : {};
 }
-async function fsSaveCertRequirement(category, model, value){
+async function fsSaveCertRequirement(category, model, value){ return withLoading('กำลังบันทึก...', ()=>fsSaveCertRequirement_(category, model, value)); }
+async function fsSaveCertRequirement_(category, model, value){
   await fsLoadCertRequirements(); // อ่านล่าสุดก่อน merge กันชนกับคนอื่นที่แก้พร้อมกัน
   const key = category+'|'+model;
   if(value){ certRequirements[key] = value; } else { delete certRequirements[key]; }
@@ -23525,7 +23616,8 @@ async function fsLoadCertKpi(){
   }catch(e){ console.warn('โหลดเกณฑ์ KPI ไม่สำเร็จ ใช้ค่าเริ่มต้น:', e.message); }
   certKpiCfg = JSON.parse(JSON.stringify(CERT_KPI_DEFAULT));
 }
-async function fsSaveCertKpi(cfg){
+async function fsSaveCertKpi(cfg){ return withLoading('กำลังบันทึก...', ()=>fsSaveCertKpi_(cfg)); }
+async function fsSaveCertKpi_(cfg){
   await initFirebase(); const sdk = window._firebaseSdk;
   await sdk.setDoc(sdk.doc(db,'meta','certKpi'), { wInt:cfg.wInt, wMan:cfg.wMan, bands:cfg.bands, groups:(cfg.groups||[]), updatedBy:myUserEmail||'', updatedAt:Date.now() }, { merge:true }); // merge: ไม่ลบฟิลด์ product (KPI Product)
   certKpiCfg = cfg;
@@ -23944,7 +24036,13 @@ function rpRenderAdminFiltered(){
   });
 }
 
-async function renderAdminServiceView(){
+let _admRpFly = null; // v12.81 — ตอนเปิดแอปถูกเรียก 2 ครั้งติดกัน อ่านซ้ำทั้งชุด → ใช้รอบที่กำลังโหลดอยู่ร่วมกัน (หลังมีการแก้ไขส่ง true เพื่อโหลดใหม่)
+function renderAdminServiceView(fresh){
+  if(_admRpFly && !fresh) return _admRpFly;
+  const p = renderAdminServiceView_().finally(()=>{ setTimeout(()=>{ if(_admRpFly===p) _admRpFly = null; }, 1500); });
+  _admRpFly = p; return p;
+}
+async function renderAdminServiceView_(){
   const listEl = $('admin-service-rp-list');
   if(!listEl) return;
   listEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-faint);font-size:13px;">กำลังโหลด...</div>';
@@ -24076,8 +24174,19 @@ async function rpConfirmReceive(d, evalResults, score){
   // v8.90 — กันยืนยันซ้ำ (เช่น Admin 2 คนกดพร้อมกัน): ต้องยังมีรายการนี้อยู่ใน Firestore ถึงจะเขียนประวัติลง Sheet
   const curSnap = await sdk.getDoc(sdk.doc(db,'returnParts', d.id));
   if(!curSnap.exists()) throw new Error('รายการนี้ถูกยืนยันรับไปแล้ว (รีเฟรชรายการ)');
+  // v12.81 — จองรายการก่อนเขียนลง Sheet กัน 2 คนกดพร้อมกันแล้วได้ประวัติซ้ำ (จองค้างเกิน 2 นาที = กดใหม่ได้)
+  let _rpLock = false; const _rpRef = sdk.doc(db,'returnParts', d.id);
+  try{
+    await sdk.runTransaction(db, async tx=>{
+      const s = await tx.get(_rpRef); if(!s.exists()) throw new Error('รายการนี้ถูกยืนยันรับไปแล้ว (รีเฟรชรายการ)');
+      const x = s.data()||{}; if(x.receivingAt && Date.now()-x.receivingAt < 120000) throw new Error('กำลังถูกตรวจรับโดย '+(x.receivingBy||'คนอื่น')+' — รอสักครู่แล้วรีเฟรช');
+      tx.update(_rpRef, { receivingAt: Date.now(), receivingBy: receiverName });
+    }); _rpLock = true;
+  }catch(e){ if(!/permission|insufficient/i.test(String((e&&e.code)||'')+(e&&e.message||''))) throw e; } // กฎไม่อนุญาตให้จอง → ทำแบบเดิม
 
-  const appendResult = await rpSheetAppendRow([row], nowDate.getFullYear().toString(), histTabName);
+  let appendResult;
+  try{ appendResult = await rpSheetAppendRow([row], nowDate.getFullYear().toString(), histTabName); }
+  catch(e){ if(_rpLock){ try{ await sdk.updateDoc(_rpRef, { receivingAt: 0 }); }catch(_){} } throw e; }
 
   // 3) ลบรายการใน Firestore ก่อน (v8.90 — เดิมลบไฟล์ก่อน ถ้าลบรายการพลาดจะเหลือรายการ pending ที่ไฟล์หายไปแล้ว) แล้วค่อยลบไฟล์ใน Drive
   await sdk.deleteDoc(sdk.doc(db,'returnParts', d.id));
@@ -24135,7 +24244,7 @@ async function rpConfirmDelete(d, containerId){
     showToast('✓ ลบรายการเรียบร้อยแล้ว');
 
     // Refresh whichever list was open
-    if(containerId==='admin-service-rp-list') renderAdminServiceView();
+    if(containerId==='admin-service-rp-list') renderAdminServiceView(true);
     else if(containerId==='rp-manager-list') loadReturnPartsManagerList();
     else renderEngMyWorkRpSection();
   }catch(e){
@@ -24311,7 +24420,7 @@ $('rp-eval-confirm-btn').addEventListener('click', async ()=>{
     await rpConfirmReceive(d, selected, score);
     hideLoadingOverlay();
     showToast('✓ ยืนยันรับเรียบร้อย — บันทึกประวัติแล้ว');
-    if(containerId==='admin-service-rp-list') renderAdminServiceView();
+    if(containerId==='admin-service-rp-list') renderAdminServiceView(true);
     else if(containerId==='rp-manager-list') loadReturnPartsManagerList();
     else renderEngMyWorkRpSection();
   }catch(err){
